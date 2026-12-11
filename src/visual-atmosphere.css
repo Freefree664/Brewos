@@ -1,0 +1,74 @@
+/* Rivantoq visual atmosphere — expressive graphics, depth, and motion without changing app behavior. */
+:root{
+ --rq-violet:#8b78df;--rq-coral:#f2a477;--rq-sky:#8fc8df;--rq-lime:#b8e5a6;
+ --rq-glass:rgba(255,255,255,.72);--rq-outline:rgba(255,255,255,.82);
+}
+body{isolation:isolate;background-color:#fbfcf7}
+body:before,body:after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(2px);opacity:.34}
+body:before{width:440px;height:440px;left:-230px;top:18vh;background:radial-gradient(circle,#a9e8c0 0,rgba(169,232,192,.16) 52%,transparent 72%);animation:rq-ambient-a 24s ease-in-out infinite}
+body:after{width:520px;height:520px;right:-290px;top:55vh;background:radial-gradient(circle,#e6c7f6 0,rgba(230,199,246,.15) 52%,transparent 72%);animation:rq-ambient-b 29s ease-in-out infinite}
+.app-shell{position:relative;isolation:isolate}
+.app-shell:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.22;background-image:radial-gradient(#82b99a 1px,transparent 1.3px);background-size:27px 27px;mask-image:linear-gradient(180deg,#000 0,transparent 30%,transparent 74%,#000 100%)}
+.hero{isolation:isolate}
+.hero-copy:before{content:"";position:absolute;z-index:-1;left:-55px;top:-42px;width:190px;height:190px;border:1px solid rgba(16,139,91,.13);border-radius:42% 58% 65% 35%;transform:rotate(25deg);box-shadow:0 0 0 17px rgba(16,139,91,.025),0 0 0 35px rgba(16,139,91,.018)}
+.hero-copy:after{content:"✳";position:absolute;z-index:-1;right:3%;top:2%;font-size:42px;color:#e6b875;opacity:.65;animation:rq-twinkle 7s ease-in-out infinite}
+.hero-art:after{content:"";position:absolute;z-index:0;left:8%;top:7%;width:14px;height:14px;border-radius:4px;background:linear-gradient(135deg,#f6c58b,#e98f72);box-shadow:0 0 0 9px #f6c58b20,250px 340px 0 2px #9bc8e9,250px 340px 0 11px #9bc8e920,330px 35px 0 -3px #b5d99c,330px 35px 0 7px #b5d99c22;transform:rotate(35deg);animation:rq-spark-float 8s ease-in-out infinite}
+.dashboard-card{outline:1px solid rgba(255,255,255,.5)}
+.dashboard-card:after{content:"";position:absolute;z-index:-1;inset:-13px;border:1px solid rgba(8,130,83,.16);border-radius:31px;transform:translateZ(-18px) rotate(3deg);box-shadow:0 0 0 9px rgba(8,130,83,.025),0 0 0 20px rgba(8,130,83,.018)}
+.float-chip{border-radius:16px}
+.chip-one:after,.chip-two:after{content:"";position:absolute;width:7px;height:7px;right:-3px;top:-3px;border-radius:50%;background:#efb56e;box-shadow:0 0 0 5px #efb56e22}
+.trust{background:linear-gradient(90deg,transparent,rgba(225,244,228,.36),transparent)}
+.platform-section,.experience-section,.pricing-section{isolation:isolate}
+.platform-section:after,.pricing-section:after{content:"";position:absolute;pointer-events:none;z-index:0;width:360px;height:360px;border-radius:50%;border:1px solid rgba(8,126,81,.11);box-shadow:0 0 0 22px rgba(8,126,81,.018),0 0 0 46px rgba(8,126,81,.014),0 0 0 72px rgba(8,126,81,.01)}
+.platform-section:after{left:-245px;bottom:-235px}
+.pricing-section:after{right:-245px;top:-220px;border-color:rgba(197,135,76,.15)}
+.workflow-item{overflow:hidden}
+.workflow-item:after{content:"";position:absolute;right:-28px;top:-32px;width:90px;height:90px;border:1px solid rgba(10,130,83,.1);border-radius:28px;transform:rotate(35deg);box-shadow:0 0 0 9px rgba(10,130,83,.025)}
+.feature-card{background:linear-gradient(150deg,#fff 0%,#fff 60%,#f4faf3 100%)}
+.feature-card:after{content:"";position:absolute;right:-28px;bottom:-42px;width:110px;height:110px;border:1px solid rgba(8,126,81,.11);border-radius:50%;box-shadow:0 0 0 12px rgba(8,126,81,.025),0 0 0 25px rgba(8,126,81,.018);pointer-events:none;transition:transform .5s}
+.feature-card:hover:after{transform:scale(1.2) rotate(24deg)}
+.feature-icon{position:relative}
+.feature-icon:after{content:"";position:absolute;inset:-5px;border:1px solid currentColor;border-radius:16px;opacity:.12;transform:rotate(-9deg)}
+.price-card{overflow:hidden;background:linear-gradient(155deg,#fff 0%,#fff 72%,#f2faf2 100%)}
+.price-card:after{content:"";position:absolute;right:-26px;top:-33px;width:94px;height:94px;border:1px solid rgba(10,130,83,.12);border-radius:28px;transform:rotate(32deg);box-shadow:0 0 0 10px rgba(10,130,83,.025);pointer-events:none}
+.price-card.popular:before{content:"";position:absolute;left:-45px;top:18px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#a9e9c0aa,transparent 68%);pointer-events:none}
+.experience-visual:after{content:"✦";position:absolute;left:2%;top:2%;font-size:26px;color:#e4b66f;text-shadow:0 0 18px #f2d59c;animation:rq-twinkle 5s ease-in-out infinite}
+.experience-stamp{border-radius:15px;background:linear-gradient(135deg,#fffefa,#f1f9ef)}
+.faq-section{position:relative;isolation:isolate;overflow:hidden}
+.faq-section:after{content:"";position:absolute;z-index:-1;right:-170px;bottom:-230px;width:420px;height:420px;border-radius:50%;border:1px solid rgba(9,128,81,.1);box-shadow:0 0 0 18px rgba(9,128,81,.02),0 0 0 40px rgba(9,128,81,.015)}
+.closing{background:radial-gradient(ellipse at 90% 0%,rgba(174,231,190,.5),transparent 48%),linear-gradient(125deg,#eff8ed,#fffaf0 65%,#eaf6ed);border:1px solid #e1ecdf;border-radius:28px;padding-inline:clamp(24px,5vw,65px);margin-block:40px;overflow:hidden}
+.closing:before{content:"";position:absolute;left:56%;top:-85px;width:220px;height:220px;border:1px solid rgba(8,126,81,.16);border-radius:50%;box-shadow:0 0 0 15px rgba(8,126,81,.025),0 0 0 32px rgba(8,126,81,.018),0 0 0 51px rgba(8,126,81,.012);pointer-events:none}
+.footer{position:relative;overflow:hidden}
+.footer:after{content:"";position:absolute;right:8%;top:-65px;width:170px;height:170px;border:1px solid #ffffff22;border-radius:50%;box-shadow:0 0 0 14px #ffffff08,0 0 0 30px #ffffff06;pointer-events:none}
+.btn{position:relative;overflow:hidden}
+.btn:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#ffffff35 48%,transparent 70%);transform:translateX(-120%);transition:transform .7s}
+.btn:hover:after{transform:translateX(120%)}
+.modal{border:1px solid rgba(255,255,255,.85);box-shadow:0 35px 100px rgba(10,44,29,.28),inset 0 1px 0 #fff}
+.guest-page-shell{position:relative;isolation:isolate;overflow:hidden}
+.guest-page-shell:before,.guest-page-shell:after{content:"";position:fixed;z-index:-1;pointer-events:none;border:1px solid #0b966a22;border-radius:50%;width:330px;height:330px;box-shadow:0 0 0 18px #0b966a08,0 0 0 40px #0b966a05}
+.guest-page-shell:before{left:-230px;top:30vh}.guest-page-shell:after{right:-230px;top:8vh;border-color:#d89c5b33}
+.guest-welcome-banner{position:relative;overflow:hidden}
+.guest-welcome-banner:after{content:"✦";position:absolute;right:8%;top:8%;font-size:90px;color:#ffffff25;transform:rotate(15deg)}
+.guest-dish-card{transition:transform .25s,box-shadow .25s}
+.guest-dish-card:hover{transform:translateY(-5px);box-shadow:0 18px 35px #1a422c18}
+@keyframes rq-ambient-a{0%,100%{transform:translate(0,0)}50%{transform:translate(55px,40px)}}
+@keyframes rq-ambient-b{0%,100%{transform:translate(0,0)}50%{transform:translate(-45px,-55px)}}
+@keyframes rq-twinkle{0%,100%{opacity:.35;transform:rotate(0) scale(.9)}50%{opacity:.9;transform:rotate(24deg) scale(1.12)}}
+@keyframes rq-spark-float{0%,100%{transform:translateY(0) rotate(35deg)}50%{transform:translateY(-13px) rotate(65deg)}}
+@media(max-width:650px){
+ body:before{width:260px;height:260px;left:-170px}
+ body:after{width:300px;height:300px;right:-200px}
+ .hero-copy:before{width:130px;height:130px;left:-22px;top:-24px}
+ .hero-copy:after{right:0;top:-3%;font-size:30px}
+ .hero-art:after{left:4%;top:5%;box-shadow:0 0 0 7px #f6c58b20,180px 260px 0 1px #9bc8e9,180px 260px 0 8px #9bc8e920}
+ .dashboard-card:after{inset:-7px}
+ .closing{margin:22px 12px;padding:35px 22px;border-radius:22px}
+ .closing:before{left:60%;top:-65px;width:160px;height:160px}
+ .footer:after{right:-50px;opacity:.5}
+ .platform-section:after,.pricing-section:after{width:220px;height:220px}
+ .guest-page-shell:before,.guest-page-shell:after{width:220px;height:220px}
+}
+@media(prefers-reduced-motion:reduce){
+ body:before,body:after,.hero-copy:after,.hero-art:after,.experience-visual:after{animation:none!important}
+ .guest-dish-card,.btn:after{transition:none!important}
+}
