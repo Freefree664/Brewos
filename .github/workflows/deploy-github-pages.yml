@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - deploy/github-pages-preview
   workflow_dispatch:
 
 permissions:
