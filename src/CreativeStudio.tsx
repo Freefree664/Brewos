@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Copy, Download, Palette, RefreshCw } from 'lucide-react'
+import { Copy, Download, Palette } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Promotion={id:string;title:string;code:string;description:string;discount_type:'percentage'|'fixed';discount_value:number;min_order_paise:number;max_discount_paise:number|null;branch_id:string|null;active:boolean}
