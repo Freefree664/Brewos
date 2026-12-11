@@ -60,7 +60,7 @@ export default function PublicCafePage({slug}:{slug:string}){
    })
    const promoResult=await supabase.rpc('get_public_cafe_promotions',{p_slug:slug,p_branch_id:branchId})
    if(!alive)return
-   setPromotions(!promoResult.error&&Array.isArray(promoResult.data)?promoResult.data as PublicPromo:[])
+   setPromotions(!promoResult.error&&Array.isArray(promoResult.data)?promoResult.data as unknown as PublicPromo[]:[])
   }
   void loadMenu()
   return()=>{alive=false}
