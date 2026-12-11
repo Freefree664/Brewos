@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { ChefHat, ClipboardList, Users, BarChart3, Gift, RefreshCw, Clock3, Search, Sparkles, CalendarDays, MessageSquare, Tag, Palette } from 'lucide-react'
+import { ChefHat, ClipboardList, Users, BarChart3, Gift, RefreshCw, Clock3, Search, Sparkles, CalendarDays, MessageSquare, Tag, Palette, Globe2 } from 'lucide-react'
 import BusinessInsights from './BusinessInsights'
 import ReservationsDashboard from './Reservations'
 import MarketingOffers from './MarketingOffers'
 import CreativeStudio from './CreativeStudio'
+import WebsiteSettingsEditor from './WebsiteSettingsEditor'
 
 type Cafe = { id:string; name:string; slug?:string }
 type Branch = { id:string; name:string }
@@ -20,7 +21,7 @@ type Feedback = { id:string; order_id:string; rating:number; comment:string|null
 
 const money=(paise:number)=>'₹'+(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const roleNames=['waiter','kitchen','manager','cashier']
-const tabs=[['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles],['reservations','Reservations & waitlist',CalendarDays],['feedback','Guest feedback',MessageSquare],['marketing','Offers & promo codes',Tag],['creative','Creative Studio',Palette]] as const
+const tabs=[['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles],['reservations','Reservations & waitlist',CalendarDays],['feedback','Guest feedback',MessageSquare],['marketing','Offers & promo codes',Tag],['creative','Creative Studio',Palette],['website','Website settings',Globe2]] as const
 
 export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
  const [tab,setTab]=useState<(typeof tabs)[number][0]>('kitchen')
@@ -237,6 +238,7 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
   {tab==='reservations'&&<ReservationsDashboard cafeId={cafeId} branchId={branchId} cafeSlug={cafes.find(c=>c.id===cafeId)?.slug||''}/>}
   {tab==='marketing'&&<MarketingOffers cafeId={cafeId} branchId={branchId} branches={branches}/>}
   {tab==='creative'&&<CreativeStudio cafeId={cafeId} branchId={branchId} cafeName={cafes.find(c=>c.id===cafeId)?.name||'Your café'}/>}
+  {tab==='website'&&<WebsiteSettingsEditor cafeId={cafeId} branchId={branchId} branches={branches}/>}
   {tab==='kitchen'&&<div id='Rivantoq-kitchen-display' style={{marginTop:18,background:'#fff',padding:4}}>
    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}><h3 style={{margin:0,fontSize:17}}>Kitchen display · {kitchenOrders.length} active</h3><div style={{display:'flex',gap:8,alignItems:'center'}}><span style={{fontSize:11,color:'#78716c'}}>Auto-refreshes every 12 seconds</span><button type='button' className='outline-btn' style={{width:'auto',padding:'7px 9px'}} onClick={()=>{const el=document.getElementById('Rivantoq-kitchen-display');if(el?.requestFullscreen)void el.requestFullscreen().catch(()=>setMessage('Full-screen mode was blocked by this browser.'))}}>Full screen</button></div></div>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(250px,1fr))',gap:12,marginTop:12}}>

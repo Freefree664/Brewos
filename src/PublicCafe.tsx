@@ -7,7 +7,7 @@ type CafeInfo = { cafe_name:string; branches:BranchInfo[] }
 type PublicPromo={id:string;title:string;code:string;description:string;discount_type:'percentage'|'fixed';discount_value:number;min_order_paise:number;max_discount_paise:number|null;once_per_customer:boolean;ends_at:string|null}
 type PublicItem = { id:string; name:string; description:string|null; image_url:string|null; price_paise:number; option_groups?:Array<{id:string;name:string;options:Array<{id:string;name:string;extra_price_paise:number}>}> }
 type PublicCategory = { id:string; name:string; items:PublicItem[] }
-type PublicMenu = { id:string; name:string; description:string|null; logo_url:string|null; branch:{id:string;name:string;address:string|null}; categories:PublicCategory[] }
+type PublicMenu = { id:string; name:string; description:string|null; logo_url:string|null; tagline:string|null; brand_color:string; website_url:string|null; instagram_url:string|null; facebook_url:string|null; contact_email:string|null; contact_phone:string|null; branch:{id:string;name:string;address:string|null;phone:string|null}; categories:PublicCategory[] }
 
 const money=(paise:number)=>'₹'+(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const pageCard:React.CSSProperties={border:'1px solid #e7e5e4',borderRadius:18,background:'#fff',boxShadow:'0 16px 46px rgba(41,37,36,.07)'}
@@ -55,6 +55,13 @@ export default function PublicCafePage({slug}:{slug:string}){
     id:String(value.id||''),name:String(value.name||info?.cafe_name||'Restaurant'),
     description:value.description==null?null:String(value.description),
     logo_url:value.logo_url==null?null:String(value.logo_url),
+    tagline:value.tagline==null?null:String(value.tagline),
+    brand_color:typeof value.brand_color==='string'&&/^#[0-9A-Fa-f]{6}$/.test(value.brand_color)?value.brand_color:'#047857',
+    website_url:value.website_url==null?null:String(value.website_url),
+    instagram_url:value.instagram_url==null?null:String(value.instagram_url),
+    facebook_url:value.facebook_url==null?null:String(value.facebook_url),
+    contact_email:value.contact_email==null?null:String(value.contact_email),
+    contact_phone:value.contact_phone==null?null:String(value.contact_phone),
     branch:value.branch,
     categories:Array.isArray(value.categories)?value.categories:[]
    })
@@ -85,9 +92,9 @@ export default function PublicCafePage({slug}:{slug:string}){
     {info&&branchId&&<a href={bookingUrl} style={{display:'inline-flex',alignItems:'center',gap:7,padding:'10px 14px',background:'#047857',color:'#fff',textDecoration:'none',borderRadius:10,fontSize:12,fontWeight:800}}><CalendarDays size={15}/> Request a table</a>}
    </header>
    <section style={{...pageCard,overflow:'hidden',marginBottom:18}}>
-    <div style={{padding:'30px 22px',background:'linear-gradient(115deg,#064e3b,#047857 60%,#d97706)',color:'#fff',display:'flex',alignItems:'center',gap:20,flexWrap:'wrap'}}>
+    <div style={{padding:'30px 22px',background:'linear-gradient(115deg,#064e3b,'+(menu?.brand_color||'#047857')+' 60%,#d97706)',color:'#fff',display:'flex',alignItems:'center',gap:20,flexWrap:'wrap'}}>
      {menu?.logo_url?<img src={menu.logo_url} alt="" style={{width:76,height:76,borderRadius:19,objectFit:'cover',background:'#fff'}}/>:<span style={{width:76,height:76,borderRadius:19,display:'grid',placeItems:'center',background:'rgba(255,255,255,.16)'}}><Coffee size={38}/></span>}
-     <div style={{flex:1,minWidth:220}}><small style={{fontSize:10,letterSpacing:1.4,fontWeight:900,opacity:.8}}>GOOD FOOD · GOOD MOMENTS</small><h1 style={{fontSize:32,lineHeight:1.12,margin:'7px 0'}}>{menu?.name||info?.cafe_name||(loading?'Loading restaurant…':'Restaurant')}</h1><p style={{fontSize:13,lineHeight:1.55,margin:0,opacity:.9}}>{menu?.description||'Explore the menu and discover something delicious.'}</p></div>
+     <div style={{flex:1,minWidth:220}}><small style={{fontSize:10,letterSpacing:1.4,fontWeight:900,opacity:.8}}>{menu?.tagline||'GOOD FOOD · GOOD MOMENTS'}</small><h1 style={{fontSize:32,lineHeight:1.12,margin:'7px 0'}}>{menu?.name||info?.cafe_name||(loading?'Loading restaurant…':'Restaurant')}</h1><p style={{fontSize:13,lineHeight:1.55,margin:0,opacity:.9}}>{menu?.description||'Explore the menu and discover something delicious.'}</p></div>
     </div>
     <div style={{padding:16,display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:12,background:'#fff'}}>
      <label style={{display:'grid',gap:5,fontSize:11,fontWeight:800,color:'#57534e'}}>Choose a branch<select value={branchId} onChange={event=>{setBranchId(event.target.value);setCategory('All')}} style={{padding:10,border:'1px solid #d6d3d1',borderRadius:9,background:'#fff'}}>{(info?.branches||[]).map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
@@ -122,6 +129,16 @@ export default function PublicCafePage({slug}:{slug:string}){
      <a href={bookingUrl} style={{textDecoration:'none',display:'inline-flex',alignItems:'center',gap:7,padding:'10px 14px',background:'#047857',color:'#fff',borderRadius:9,fontSize:12,fontWeight:800}}>Request a table <ArrowUpRight size={15}/></a>
     </section>
    </section>}
+    {menu&&<section style={{...pageCard,padding:16,marginTop:18,display:'grid',gap:8}}>
+     <b style={{fontSize:13}}>Contact {menu.name}</b>
+     <div style={{display:'flex',gap:10,flexWrap:'wrap',fontSize:11}}>
+      {(menu.branch.phone||menu.contact_phone)&&<a href={'tel:'+(menu.branch.phone||menu.contact_phone)} style={{color:menu.brand_color,fontWeight:800}}>Call {menu.branch.phone||menu.contact_phone}</a>}
+      {menu.contact_email&&<a href={'mailto:'+menu.contact_email} style={{color:menu.brand_color,fontWeight:800}}>{menu.contact_email}</a>}
+      {menu.website_url&&<a href={menu.website_url} target="_blank" rel="noreferrer" style={{color:menu.brand_color,fontWeight:800}}>Website</a>}
+      {menu.instagram_url&&<a href={menu.instagram_url} target="_blank" rel="noreferrer" style={{color:menu.brand_color,fontWeight:800}}>Instagram</a>}
+      {menu.facebook_url&&<a href={menu.facebook_url} target="_blank" rel="noreferrer" style={{color:menu.brand_color,fontWeight:800}}>Facebook</a>}
+     </div>
+    </section>}
    <footer style={{textAlign:'center',color:'#78716c',fontSize:10,marginTop:28}}>Powered by Rivantoq · Menu prices and availability are set by the restaurant.</footer>
   </div>
  </main>

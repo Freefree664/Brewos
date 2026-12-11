@@ -65,6 +65,7 @@ For a new Supabase project, review and apply migrations in numeric order:
 22. `20261211164500_promo_public_usage_rule.sql`
 23. `20261211183000_reservations_waitlist.sql`
 24. `20261211190000_reservation_branch_indexes.sql`
+25. `20261211200000_restaurant_site_branding.sql`
 
 For an existing project, inspect its migration history and schema first. Do not replay `0001_initial_schema.sql` or blindly rerun the entire sequence on a live database. Apply only missing migrations after verifying that equivalent tables, functions and policies are not already present. In particular, `0007_guest_ordering.sql` has already been applied to the current project; do not apply it again just because it appears in this list.
 
@@ -82,7 +83,12 @@ Guests can submit one 1–5 star rating and optional comment after their QR orde
 
 Rivantoq now includes a web app manifest and a service worker that caches the app shell and same-origin static assets. Previously opened application routes can fall back to the cached app shell during a connection outage. Authentication, Supabase APIs, bookings, ordering and payment operations remain online-only; the interface displays an offline warning and never reports a queued order as sent. Keyboard focus, forced-colour focus and reduced-motion defaults are included.
 
-### Public restaurant mini-site
+### Public restaurant mini-site and website settings
+Owners can edit the public café profile from Operations → Website settings: tagline, description, logo, brand colour, public contact details, website and social links, plus the selected branch's public address and phone. These details are rendered on the restaurant mini-site. Café branding updates are owner-only under the existing database policy; branch detail updates follow existing owner/manager branch permissions.
+
+
+Owners can edit the public café profile from Operations → Website settings: tagline, description, logo, brand colour, public contact details, website and social links, plus the selected branch's public address and phone. These details are rendered on the restaurant mini-site. Café branding updates remain owner-only under the existing database policy; branch details follow the branch manager permissions.
+
 
 Every approved café can share a public website URL at `?cafe=<cafe-slug>`. The page shows the restaurant profile, available branches, branch-specific public menu, dish photos and search/category filters, plus a reservation link. Owners can copy the website URL from Operations → Reservations & waitlist. The mini-site is menu and discovery only; placing an order still requires a valid active table QR session.
 
