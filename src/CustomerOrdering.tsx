@@ -43,7 +43,7 @@ export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId
    const {data,error}=await supabase.rpc('get_public_cafe_promotions',{p_slug:cafeSlug,p_branch_id:branchId})
    if(!active)return
    if(error){setPromotions([]);return}
-   setPromotions(Array.isArray(data)?data as PublicPromo:[])
+   setPromotions(Array.isArray(data)?data as unknown as PublicPromo[]:[])
   }
   void loadPromotions()
   return()=>{active=false}
