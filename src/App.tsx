@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase, supabaseConfigured } from './lib/supabase'
-import { ArrowRight, BarChart3, Bell, Check, ChevronDown, Coffee, Globe2, LayoutDashboard, Menu, QrCode, ShieldCheck, ShoppingBag, Users, X, Zap, UtensilsCrossed, Sparkles } from 'lucide-react'
+import { ArrowRight, BarChart3, Bell, Check, ChevronDown, Coffee, Globe2, LayoutDashboard, Menu, QrCode, ShieldCheck, ShoppingBag, Users, X, Zap, UtensilsCrossed, Sparkles, MessageSquare } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import MenuManager from './MenuManager'
 import OwnerOrders from './OwnerOrders'
@@ -50,7 +50,8 @@ const features = [
   {icon:Coffee,title:'POS & kitchen tools',desc:'Counter billing, payment recording and a dedicated kitchen order workflow.'},
   {icon:Users,title:'Staff, waiter & analytics',desc:'Team roster, shifts, attendance, table assignments and sales insights.'},
   {icon:Sparkles,title:'Customer loyalty',desc:'Reward returning guests with points earned on completed orders.'},
-  {icon:Coffee,title:'Reservations & waitlist',desc:'Accept table reservation requests and manage walk-in waitlists from your owner workspace.'}
+  {icon:Coffee,title:'Reservations & waitlist',desc:'Accept table reservation requests and manage walk-in waitlists from your owner workspace.'},
+  {icon:MessageSquare,title:'Guest feedback',desc:'Collect ratings on completed orders and review guest comments in your owner workspace.'}
 ]
 
 function App() {
