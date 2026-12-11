@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, Check, Clock3, Copy, MapPin, Users, XCircle } from 'lucide-react'
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { CalendarDays, Check, Clock3, Copy, XCircle } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type BookingBranch = { id: string; name: string; address?: string | null }
@@ -7,10 +7,10 @@ type Reservation = { id: string; customer_name: string; customer_phone: string; 
 type WaitlistEntry = { id: string; customer_name: string; customer_phone: string; party_size: number; notes: string; status: string; created_at: string }
 type PublicInfo = { cafe_name: string; branches: BookingBranch[] }
 
-const field: React.CSSProperties = { width: '100%', padding: 12, border: '1px solid #d6d3d1', borderRadius: 10, background: '#fff', color: '#292524', font: 'inherit' }
-const label: React.CSSProperties = { display: 'grid', gap: 6, color: '#57534e', fontSize: 12, fontWeight: 700 }
-const card: React.CSSProperties = { border: '1px solid #e7e5e4', borderRadius: 14, padding: 14, background: '#fff' }
-const muted: React.CSSProperties = { color: '#78716c', fontSize: 11, lineHeight: 1.5 }
+const field: CSSProperties = { width: '100%', padding: 12, border: '1px solid #d6d3d1', borderRadius: 10, background: '#fff', color: '#292524', font: 'inherit' }
+const label: CSSProperties = { display: 'grid', gap: 6, color: '#57534e', fontSize: 12, fontWeight: 700 }
+const card: CSSProperties = { border: '1px solid #e7e5e4', borderRadius: 14, padding: 14, background: '#fff' }
+const muted: CSSProperties = { color: '#78716c', fontSize: 11, lineHeight: 1.5 }
 const localDateTime = (date: Date) => {
   const pad = (value: number) => String(value).padStart(2, '0')
   return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes())
@@ -49,7 +49,7 @@ export function PublicReservationPage({ slug }: { slug: string }) {
     return () => { active = false }
   }, [slug])
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
     if (!supabase || !info || !branchId) return
     if (!customerName.trim() || !/^\+?[0-9][0-9 -]{5,18}$/.test(customerPhone.trim())) {
