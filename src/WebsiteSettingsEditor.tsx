@@ -33,6 +33,11 @@ export default function WebsiteSettingsEditor({cafeId,branchId,branches}:{cafeId
  const [busy,setBusy]=useState(false)
  const [loading,setLoading]=useState(false)
  const [message,setMessage]=useState('')
+ useEffect(()=>{
+  if(!logoPreview.startsWith('blob:'))return
+  const objectUrl=logoPreview
+  return()=>URL.revokeObjectURL(objectUrl)
+ },[logoPreview])
 
  useEffect(()=>{
   let alive=true
