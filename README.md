@@ -14,6 +14,7 @@ Rivantoq is a café ordering and management web app built with React, Vite, Type
 - UPI QR subscription requests with transaction-reference submission and manual Super Admin verification
 - Reservation requests and walk-in waitlist management with a public café booking link
 - Menu-item option groups, paid add-ons and server-validated guest order customizations
+- Café-created promo codes with branch targeting, date windows, minimum order, usage caps and one-use-per-mobile enforcement
 - Kitchen display, waiter floor plan, staff invitations, shifts, attendance, leave management and role-scoped staff workspaces
 - Customer loyalty points, guest feedback collection and branch-aware business insights
 
@@ -60,7 +61,10 @@ For a new Supabase project, review and apply migrations in numeric order:
 18. `0018_restaurant_upi_and_pos_customer_contact.sql`
 19. `0019_guest_digital_bills_and_upi_qr.sql`
 20. `0020_restrict_pos_rpc_anon_access.sql`
-21. `20261211183000_reservations_waitlist.sql`
+21. `20261211163000_marketing_promotions.sql`
+22. `20261211164500_promo_public_usage_rule.sql`
+23. `20261211183000_reservations_waitlist.sql`
+24. `20261211190000_reservation_branch_indexes.sql`
 
 For an existing project, inspect its migration history and schema first. Do not replay `0001_initial_schema.sql` or blindly rerun the entire sequence on a live database. Apply only missing migrations after verifying that equivalent tables, functions and policies are not already present. In particular, `0007_guest_ordering.sql` has already been applied to the current project; do not apply it again just because it appears in this list.
 
@@ -81,6 +85,10 @@ Rivantoq now includes a web app manifest and a service worker that caches the ap
 ### Public restaurant mini-site
 
 Every approved café can share a public website URL at `?cafe=<cafe-slug>`. The page shows the restaurant profile, available branches, branch-specific public menu, dish photos and search/category filters, plus a reservation link. Owners can copy the website URL from Operations → Reservations & waitlist. The mini-site is menu and discovery only; placing an order still requires a valid active table QR session.
+
+### Promotions and discount codes
+
+Owners/managers can create percentage or fixed-amount promo codes, target a branch or all branches, set start/end times, minimum order, maximum discount and redemption cap, and optionally limit each code to one redemption per mobile number. Public mini-sites and QR menus show active offers. Guest checkout validates the promo, calculates the discount and records the redemption in one database transaction. The browser never supplies the discount amount. Phone numbers are hashed before being stored in the promo redemptions ledger. Payment settlement remains separate: a promo discount changes the order total, not payment verification.
 
 ### Reservations and walk-in waitlist
 
