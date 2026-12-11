@@ -75,7 +75,7 @@ export default function MenuManager({ cafes }: { cafes: Cafe[] }) {
 
   useEffect(() => {
     if (!supabase || !cafeId || !branchId) {
-      setItems([]); setCategories([]); setCosts({})
+      setItems([]); setCategories([]); setCosts({}); setOptionGroups([]); setMenuOptions([])
       return
     }
     void loadMenu()
@@ -309,7 +309,7 @@ export default function MenuManager({ cafes }: { cafes: Cafe[] }) {
           {items.map(item => {
             const cost = costs[item.id] ?? 0
             const profit = item.price_paise - cost
-            return <article key={item.id} style={{display:'flex',gap:11,alignItems:'center',border:'1px solid #e7e5e4',borderRadius:11,padding:10,opacity:item.is_available?1:.65}}>
+            return <article key={item.id} style={{display:'flex',flexWrap:'wrap',gap:11,alignItems:'center',border:'1px solid #e7e5e4',borderRadius:11,padding:10,opacity:item.is_available?1:.65}}>
               {item.image_url ? <img src={item.image_url} alt={item.name} style={{width:76,height:76,objectFit:'cover',borderRadius:8}} /> : <div style={{width:76,height:76,display:'grid',placeItems:'center',background:'#f5f5f4',borderRadius:8,fontSize:10,color:'#78716c'}}>No image</div>}
               <div style={{flex:1,minWidth:0}}>
                 <b style={{fontSize:13}}>{item.name}</b><div style={{fontSize:11,color:'#78716c',marginTop:3}}>{categories.find(category => category.id === item.category_id)?.name || 'Uncategorised'}</div>
