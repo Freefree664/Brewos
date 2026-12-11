@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Globe2, ImagePlus, Save, ExternalLink } from 'lucide-react'
+import { Globe2, Save, ExternalLink } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Branch={id:string;name:string}
@@ -158,6 +158,6 @@ export default function WebsiteSettingsEditor({cafeId,branchId,branches}:{cafeId
    {!branch&&<p style={{fontSize:11,color:'#78716c',margin:0}}>Choose an active branch in Operations to edit its public details.</p>}
   </form>
   {message&&<p role="status" style={{padding:11,borderRadius:9,background:'#f0fdf4',color:'#166534',fontSize:12,overflowWrap:'anywhere'}}>{message}</p>}
-  <p style={{fontSize:10,color:'#78716c',lineHeight:1.5}}>Only café owners can save site branding. The logo uses the existing public menu-image storage bucket; private restaurant records remain protected by row-level security.</p>
+  <p style={{fontSize:10,color:'#78716c',lineHeight:1.5}}>Site branding changes are restricted by the café-owner database policy. The logo uses the existing menu-image storage bucket; private restaurant records remain protected by row-level security.</p>
  </div>
 }
