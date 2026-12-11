@@ -22,6 +22,7 @@ create table if not exists public.cafe_promotions (
   created_by uuid default auth.uid() references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint cafe_promotions_id_cafe_key unique (id,cafe_id),
   constraint cafe_promotions_branch_cafe_fk foreign key (branch_id,cafe_id)
     references public.branches(id,cafe_id) on delete cascade,
   constraint cafe_promotions_dates_check check (ends_at is null or ends_at > starts_at),
