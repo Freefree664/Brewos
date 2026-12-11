@@ -100,7 +100,6 @@ export default function CreativeStudio({cafeId,branchId,cafeName}:{cafeId:string
   catch{setMessage('Clipboard access is unavailable. You can select and copy the caption below.')}
  }
  const width=360
- const previewHeight=width*h/1080
  const titleStartY=Math.max(365, h*0.34)
  const descriptionStartY=titleStartY+titleLines.length*66+30
  const codeY=Math.max(descriptionStartY+descriptionLines.length*43+72,h*0.72)
