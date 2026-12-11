@@ -446,3 +446,25 @@ button:disabled{cursor:not-allowed}
   .owner-workspace-modal .orders-metrics>*{min-height:90px}
   .owner-workspace-modal article{padding:12px!important}
 }
+
+
+/* Rivantoq connectivity and accessible interaction defaults. */
+.rivantoq-offline-banner{
+  position:sticky;top:0;z-index:10001;padding:10px 16px;
+  background:#fffbeb;color:#92400e;border-bottom:1px solid #fcd34d;
+  text-align:center;font-size:12px;line-height:1.5;
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{
+  outline:3px solid #0b966a80!important;outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
+@media(forced-colors:active){
+  :where(a,button,input,select,textarea):focus-visible{outline:2px solid Highlight!important}
+}
