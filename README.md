@@ -62,6 +62,8 @@ For a new Supabase project, review and apply migrations in numeric order:
 19. `0019_guest_digital_bills_and_upi_qr.sql`
 20. `0020_restrict_pos_rpc_anon_access.sql`
 21. `20261211183000_reservations_waitlist.sql`
+22. `20261211163000_marketing_promotions.sql`
+23. `20261211164500_promo_public_usage_rule.sql`
 
 For an existing project, inspect its migration history and schema first. Do not replay `0001_initial_schema.sql` or blindly rerun the entire sequence on a live database. Apply only missing migrations after verifying that equivalent tables, functions and policies are not already present. In particular, `0007_guest_ordering.sql` has already been applied to the current project; do not apply it again just because it appears in this list.
 
