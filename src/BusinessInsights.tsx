@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useMemo } from 'react'
 import { Activity, ArrowDownRight, ArrowUpRight, Clock3, Lightbulb, Sparkles, Star, Users, Wallet } from 'lucide-react'
 
@@ -19,8 +20,8 @@ type Props = {
 }
 
 const money = (paise: number) => '₹' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })
-const card: React.CSSProperties = { border: '1px solid #e7e5e4', borderRadius: 14, padding: 15, background: '#fff' }
-const muted: React.CSSProperties = { color: '#78716c', fontSize: 11, lineHeight: 1.55 }
+const card: CSSProperties = { border: '1px solid #e7e5e4', borderRadius: 14, padding: 15, background: '#fff' }
+const muted: CSSProperties = { color: '#78716c', fontSize: 11, lineHeight: 1.55 }
 
 export default function BusinessInsights({ orders, loyaltyCount, staffCount, branchName }: Props) {
   const report = useMemo(() => {
