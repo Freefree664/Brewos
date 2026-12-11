@@ -14,6 +14,7 @@ Rivantoq is a café ordering and management web app built with React, Vite, Type
 - UPI QR subscription requests with transaction-reference submission and manual Super Admin verification
 - Reservation requests and walk-in waitlist management with a public café booking link
 - Menu-item option groups, paid add-ons and server-validated guest order customizations
+- Café-created promo codes with branch targeting, date windows, minimum order, usage caps and one-use-per-mobile enforcement
 - Kitchen display, waiter floor plan, staff invitations, shifts, attendance, leave management and role-scoped staff workspaces
 - Customer loyalty points, guest feedback collection and branch-aware business insights
 
@@ -81,6 +82,10 @@ Rivantoq now includes a web app manifest and a service worker that caches the ap
 ### Public restaurant mini-site
 
 Every approved café can share a public website URL at `?cafe=<cafe-slug>`. The page shows the restaurant profile, available branches, branch-specific public menu, dish photos and search/category filters, plus a reservation link. Owners can copy the website URL from Operations → Reservations & waitlist. The mini-site is menu and discovery only; placing an order still requires a valid active table QR session.
+
+### Promotions and discount codes
+
+Owners/managers can create percentage or fixed-amount promo codes, target a branch or all branches, set start/end times, minimum order, maximum discount and redemption cap, and optionally limit each code to one redemption per mobile number. Public mini-sites and QR menus show active offers. Guest checkout validates the promo, calculates the discount and records the redemption in one database transaction. The browser never supplies the discount amount. Phone numbers are hashed before being stored in the promo redemptions ledger. Payment settlement remains separate: a promo discount changes the order total, not payment verification.
 
 ### Reservations and walk-in waitlist
 
