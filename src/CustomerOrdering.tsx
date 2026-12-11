@@ -34,15 +34,14 @@ export function CustomerOrdering({token,items,sessionActive}:Props){
  const total=cartItems.reduce((sum,x)=>sum+unitPriceFor(x)*cart[x.id],0)
  const count=cartItems.reduce((sum,x)=>sum+cart[x.id],0)
  function toggleOption(item:MenuItem,group:MenuOptionGroup,optionId:string,checked:boolean){
+  const current=selectedOptionIds[item.id]||[]
+  const chosenInGroup=current.filter(id=>group.options.some(option=>option.id===id))
+  if(checked&&chosenInGroup.length>=group.max_select){setMessage('Choose up to '+group.max_select+' option(s) for '+group.name+'.');return}
+  if(!checked&&chosenInGroup.length<=group.min_select){setMessage('Choose at least '+group.min_select+' option(s) for '+group.name+'.');return}
   setMessage('')
   setSelectedOptionIds(old=>{
-   const current=old[item.id]||[]
-   if(checked){
-    const chosenInGroup=current.filter(id=>group.options.some(option=>option.id===id))
-    if(chosenInGroup.length>=group.max_select){setMessage('Choose up to '+group.max_select+' option(s) for '+group.name+'.');return old}
-    return {...old,[item.id]:[...current,optionId]}
-   }
-   return {...old,[item.id]:current.filter(id=>id!==optionId)}
+   const latest=old[item.id]||[]
+   return {...old,[item.id]:checked?[...latest,optionId]:latest.filter(id=>id!==optionId)}
   })
  }
  function optionsAreValid(item:MenuItem){
@@ -84,6 +83,8 @@ export function CustomerOrdering({token,items,sessionActive}:Props){
   if(!sessionActive){setMessage('This table is not open for ordering yet. Please wait for café staff to activate it.');return}
   if(!/^\d{6}$/.test(sessionPin)){setMessage('Enter the six-digit code provided by café staff.');return}
   if(!cartItems.length){setMessage('Please add at least one dish to your order.');return}
+  const invalidItem=cartItems.find(item=>!optionsAreValid(item))
+  if(invalidItem){setMessage('Please finish the required options for '+invalidItem.name+' before placing your order.');return}
   setBusy(true);setMessage('')
   try{
    const {data,error}=await supabase.rpc('submit_guest_order_customized',{p_token:token,p_pin:sessionPin,p_items:cartItems.map(x=>({menu_item_id:x.id,quantity:cart[x.id],option_ids:selectedOptionIds[x.id]||[]})),p_notes:notes.trim()||null,p_customer_name:customerName.trim()||null,p_customer_phone:customerPhone.trim()||null})
