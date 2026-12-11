@@ -65,6 +65,9 @@ function App() {
   const [password,setPassword] = useState('')
   const [authBusy,setAuthBusy] = useState(false)
   const [authMessage,setAuthMessage] = useState('')
+  const [recoveryMode,setRecoveryMode] = useState<'request'|'update'|'success'|null>(null)
+  const [recoveryPassword,setRecoveryPassword] = useState('')
+  const [recoveryConfirmPassword,setRecoveryConfirmPassword] = useState('')
   const [paymentReference,setPaymentReference] = useState('')
   const [paymentBusy,setPaymentBusy] = useState(false)
   const [paymentMessage,setPaymentMessage] = useState('')
@@ -116,8 +119,13 @@ function App() {
     void supabase.auth.getSession().then(({ data }) => {
       setAuthUser(data.session?.user ? { id: data.session.user.id, email: data.session.user.email } : null)
     })
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       setAuthUser(session?.user ? { id: session.user.id, email: session.user.email } : null)
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryMode('update')
+        setDashboard(true)
+        setAuthMessage('Choose a new password for your Rivantoq account.')
+      }
     })
     return () => listener.subscription.unsubscribe()
   }, [])
@@ -474,6 +482,36 @@ function App() {
     setAdminMessage(decision === 'approved' ? 'Request approved and subscription activated.' : 'Request rejected.')
     await loadAdminRequests()
   }
+  async function requestPasswordReset(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!supabase) { setAuthMessage('Password recovery is temporarily unavailable. Please try again later.'); return }
+    setAuthBusy(true)
+    setAuthMessage('')
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`
+    })
+    setAuthBusy(false)
+    setAuthMessage(error
+      ? error.message
+      : 'If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.')
+  }
+  async function saveRecoveredPassword(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!supabase) return
+    if (recoveryPassword !== recoveryConfirmPassword) {
+      setAuthMessage('The passwords do not match. Please check and try again.')
+      return
+    }
+    setAuthBusy(true)
+    setAuthMessage('')
+    const { error } = await supabase.auth.updateUser({ password: recoveryPassword })
+    setAuthBusy(false)
+    if (error) { setAuthMessage(error.message); return }
+    setRecoveryPassword('')
+    setRecoveryConfirmPassword('')
+    setRecoveryMode('success')
+    setAuthMessage('Your password has been updated successfully.')
+  }
   async function submitPaymentRequest(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!supabase || !selectedPlan) return
@@ -601,7 +639,26 @@ function App() {
 </div></>}
 </div><div style={{borderTop:'1px solid #eee9df',paddingTop:18}}><h3 style={{fontSize:16,margin:'0 0 12px'}}>Add a restaurant</h3><form onSubmit={createCafe} style={{display:'grid',gap:11}}><label style={{fontSize:12}}>Restaurant name<input required minLength={2} maxLength={100} value={cafeName} onChange={e=>{setCafeName(e.target.value);setCafeSlug(e.target.value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))}} placeholder="e.g. The Green Cup" style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5}}/></label><label style={{fontSize:12}}>Restaurant web address<input required maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={cafeSlug} onChange={e=>setCafeSlug(e.target.value.toLowerCase())} placeholder="the-green-cup" style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5}}/><small style={{color:'#78716c'}}>Lowercase letters, numbers and hyphens only.</small></label><label style={{fontSize:12}}>Description (optional)<textarea maxLength={500} value={cafeDescription} onChange={e=>setCafeDescription(e.target.value)} placeholder="Tell guests a little about your restaurant" style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5,minHeight:70}}/></label><label style={{fontSize:12}}>Contact phone (optional)<input type="tel" maxLength={25} value={cafePhone} onChange={e=>setCafePhone(e.target.value)} placeholder="Restaurant contact number" style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5}}/></label><label style={{fontSize:12}}>First branch name<input required maxLength={100} value={branchName} onChange={e=>setBranchName(e.target.value)} style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5}}/></label><label style={{fontSize:12}}>Branch address (optional)<textarea maxLength={300} value={branchAddress} onChange={e=>setBranchAddress(e.target.value)} placeholder="Street, area, city" style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5,minHeight:65}}/></label><button className="btn" disabled={ownerBusy||!supabaseConfigured} style={{justifyContent:'center'}}>{ownerBusy?'Creating…':'Create restaurant'} <ArrowRight size={15}/></button></form></div>{ownerMessage&&<p role="status" style={{fontSize:12,overflowWrap:'anywhere'}}>{ownerMessage}</p>}<button className="outline-btn" style={{width:'100%',marginTop:10}} onClick={()=>setOwnerOpen(false)}>Close</button></div></div>}
     {profileOpen&&<div className="modal-backdrop"><div className="modal" style={{maxWidth:520,width:'100%',textAlign:'left'}}><span className="modal-icon"><Users/></span><h2 style={{textAlign:'center'}}>Your Rivantoq profile</h2><p style={{textAlign:'center'}}>Complete your profile details to continue.</p><form onSubmit={async (e: FormEvent<HTMLFormElement>)=>{e.preventDefault();if(!supabase)return;setProfileBusy(true);setProfileMessage('');const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user){setProfileBusy(false);setProfileMessage('Please sign in again.');return;}const {error}=await supabase.from('profiles').upsert({id:user.id,full_name:profileName.trim(),updated_at:new Date().toISOString()});setProfileBusy(false);if(error){setProfileMessage(error.message);return;}setProfileMessage('Profile saved successfully. Your Rivantoq account is ready.');}} style={{display:'grid',gap:12,textAlign:'left'}}><label style={{fontSize:12}}>Full name<input required maxLength={100} value={profileName} onChange={e=>setProfileName(e.target.value)} placeholder="Enter your full name" style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5}} /></label><label style={{fontSize:12}}>Email<input disabled value={email} style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5,background:'#f5f5f4'}} /></label><button className="btn" disabled={profileBusy||!supabaseConfigured} style={{justifyContent:'center'}}>{profileBusy?'Saving…':'Save profile'} <ArrowRight size={15}/></button></form>{profileMessage&&<p role="status" style={{fontSize:12,overflowWrap:'anywhere'}}>{profileMessage}</p>}<button type="button" className="outline-btn" style={{width:'100%',marginTop:10}} onClick={()=>setProfileOpen(false)}>Continue</button></div></div>}
-    {dashboard&&<div className="modal-backdrop" onClick={()=>setDashboard(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setDashboard(false)}><X/></button><span className="modal-icon"><Zap/></span><h2>{authMode==='signin'?'Welcome back':'Create your Rivantoq account'}</h2><p>Use your email to access the café owner workspace.</p><div style={{display:'flex',gap:8,justifyContent:'center',marginBottom:16}}><button className="outline-btn" type="button" onClick={()=>{setAuthMode('signin');setAuthMessage('')}}>Sign in</button><button className="outline-btn" type="button" onClick={()=>{setAuthMode('signup');setAuthMessage('')}}>Create account</button></div><form onSubmit={async (e: FormEvent<HTMLFormElement>)=>{
+    {dashboard&&<div className="modal-backdrop" onClick={()=>setDashboard(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setDashboard(false)}><X/></button><span className="modal-icon"><Zap/></span><h2>{authMode==='signin'?'Welcome back':'Create your Rivantoq account'}</h2><p>Use your email to access the café owner workspace.</p>{recoveryMode==='request'&&<form onSubmit={requestPasswordReset} style={{display:'grid',gap:12,textAlign:'left'}}>
+ <p style={{fontSize:13,lineHeight:1.6,color:'#78716c',margin:0}}>Enter the email address linked to your account. If it is registered, we’ll send you a secure password reset link.</p>
+ <label style={{fontSize:12}}>Account email<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5}} /></label>
+ <button className="btn" disabled={authBusy||!supabaseConfigured} style={{justifyContent:'center'}}>{authBusy?'Sending…':'Send reset link'} <ArrowRight size={15}/></button>
+ <button type="button" className="text-btn" onClick={()=>{setRecoveryMode(null);setAuthMessage('')}}>Back to sign in</button>
+ {authMessage&&<p role="status" style={{fontSize:12,lineHeight:1.6,overflowWrap:'anywhere'}}>{authMessage}</p>}
+</form>}
+{recoveryMode==='update'&&<form onSubmit={saveRecoveredPassword} style={{display:'grid',gap:12,textAlign:'left'}}>
+ <p style={{fontSize:13,lineHeight:1.6,color:'#78716c',margin:0}}>Your email link is verified. Create a new password with at least 8 characters.</p>
+ <label style={{fontSize:12}}>New password<input required minLength={8} type="password" autoComplete="new-password" value={recoveryPassword} onChange={e=>setRecoveryPassword(e.target.value)} style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5}} /></label>
+ <label style={{fontSize:12}}>Confirm new password<input required minLength={8} type="password" autoComplete="new-password" value={recoveryConfirmPassword} onChange={e=>setRecoveryConfirmPassword(e.target.value)} style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5}} /></label>
+ <button className="btn" disabled={authBusy||!supabaseConfigured} style={{justifyContent:'center'}}>{authBusy?'Updating…':'Save new password'} <Check size={15}/></button>
+ {authMessage&&<p role="status" style={{fontSize:12,lineHeight:1.6,overflowWrap:'anywhere'}}>{authMessage}</p>}
+</form>}
+{recoveryMode==='success'&&<div style={{display:'grid',gap:12,textAlign:'center'}}>
+ <span style={{display:'grid',placeItems:'center',width:54,height:54,borderRadius:18,background:'#dcfce7',color:'#047857',margin:'0 auto'}}><Check size={27}/></span>
+ <p role="status" style={{fontSize:14,lineHeight:1.6}}>{authMessage}</p>
+ <button type="button" className="btn" onClick={()=>{setRecoveryMode(null);setDashboard(false);setAuthMessage('')}}>Continue to Rivantoq <ArrowRight size={15}/></button>
+</div>}
+{!recoveryMode&&<><div style={{display:'flex',gap:8,justifyContent:'center',marginBottom:16}}><button className="outline-btn" type="button" onClick={()=>{setAuthMode('signin');setAuthMessage('')}}>Sign in</button><button className="outline-btn" type="button" onClick={()=>{setAuthMode('signup');setAuthMessage('')}}>Create account</button></div><form onSubmit={async (e: FormEvent<HTMLFormElement>)=>{
  e.preventDefault()
  if(!supabase){setAuthMessage('Supabase is not configured. Check the GitHub Pages repository Actions variables and redeploy.');return}
  setAuthBusy(true);setAuthMessage('')
@@ -626,9 +683,10 @@ function App() {
 }} style={{display:'grid',gap:10,textAlign:'left'}}>
  <label style={{fontSize:12}}>Email<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5}} /></label>
  <label style={{fontSize:12}}>Password<input required minLength={8} type="password" value={password} onChange={e=>setPassword(e.target.value)} style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5}} /></label>
+ {authMode==='signin'&&<button type="button" className="text-btn" style={{justifySelf:'start',fontSize:12}} onClick={()=>{setRecoveryMode('request');setAuthMessage('')}}>Forgot password?</button>
  <label style={{fontSize:12}}>Staff invitation code (only if your café invited you)<input value={staffInviteToken} onChange={e=>setStaffInviteToken(e.target.value.trim())} maxLength={64} autoComplete="off" placeholder="Paste your 64-character invitation code" style={{display:'block',width:'100%',padding:12,border:'1px solid #d6d3d1',borderRadius:9,marginTop:5}} /></label>
  <button className="btn" disabled={authBusy||!supabaseConfigured}>{authBusy?'Please wait…':authMode==='signin'?'Sign in':'Create account'} <ArrowRight size={15}/></button>
-</form>{!supabaseConfigured&&<p style={{color:'#b45309'}}>Supabase configuration is missing in this deployment. Please redeploy after adding the variables.</p>}{authMessage&&<p role="status" style={{fontSize:12,overflowWrap:'anywhere'}}>{authMessage}</p>}</div></div>}
+</form>{!supabaseConfigured&&<p style={{color:'#b45309'}}>Supabase configuration is missing in this deployment. Please redeploy after adding the variables.</p>}{authMessage&&<p role="status" style={{fontSize:12,overflowWrap:'anywhere'}}>{authMessage}</p>}</>}</div></div>}
   </div>
 }
 
