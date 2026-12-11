@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { ChefHat, ClipboardList, Users, BarChart3, Gift, RefreshCw, Clock3, Search } from 'lucide-react'
+import { ChefHat, ClipboardList, Users, BarChart3, Gift, RefreshCw, Clock3, Search, Sparkles } from 'lucide-react'
+import BusinessInsights from './BusinessInsights'
 
 type Cafe = { id:string; name:string }
 type Branch = { id:string; name:string }
@@ -15,7 +16,7 @@ type LeaveRequest = { id:string; staff_id:string; starts_on:string; ends_on:stri
 
 const money=(paise:number)=>'₹'+(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const roleNames=['waiter','kitchen','manager','cashier']
-const tabs=[['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift]] as const
+const tabs=[['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles]] as const
 
 export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
  const [tab,setTab]=useState<(typeof tabs)[number][0]>('kitchen')
@@ -296,6 +297,7 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
     <div style={{padding:14,border:'1px solid #e7e5e4',borderRadius:12}}><b style={{fontSize:13}}>Orders by hour</b><div style={{display:'flex',alignItems:'end',gap:3,height:120,marginTop:15}}>{hourCounts.map((n,h)=><div key={h} title={h+':00 · '+n+' orders'} style={{flex:1,minWidth:3,height:(n/maxHour*100)+'%',background:'#059669',borderRadius:'3px 3px 0 0',opacity:n?1:.16}}/>)}</div><div style={{display:'flex',justifyContent:'space-between',fontSize:9,color:'#78716c',marginTop:6}}><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div></div>
    </div>
   </div>}
+  {tab==='insights'&&<BusinessInsights orders={orders} loyaltyCount={loyalty.length} staffCount={staff.length} branchName={branches.find(branch=>branch.id===branchId)?.name||'Selected branch'} />}
   {tab==='loyalty'&&<div style={{marginTop:18}}>
    <h3 style={{margin:'0 0 5px',fontSize:17}}>Customer loyalty</h3><p style={{fontSize:11,color:'#78716c'}}>Customers earn 1 point per ₹10 on completed orders when a phone number is attached. Redeem points at the counter.</p>
    <label style={{display:'flex',gap:8,alignItems:'center',margin:'12px 0'}}><Search size={16}/><input value={loyaltySearch} onChange={e=>setLoyaltySearch(e.target.value)} placeholder="Search customer name or phone" style={{flex:1,padding:10,border:'1px solid #d6d3d1',borderRadius:8}}/></label>
