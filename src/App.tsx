@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase, supabaseConfigured } from './lib/supabase'
-import { ArrowRight, BarChart3, Bell, Check, ChevronDown, Coffee, Globe2, LayoutDashboard, Menu, QrCode, ShieldCheck, ShoppingBag, Users, X, Zap, UtensilsCrossed, Sparkles, MessageSquare } from 'lucide-react'
+import { ArrowRight, BarChart3, Bell, Check, ChevronDown, Coffee, Globe2, LayoutDashboard, Menu, QrCode, ShieldCheck, ShoppingBag, Users, X, Zap, UtensilsCrossed, Sparkles, MessageSquare, Tag, Smartphone } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import MenuManager from './MenuManager'
 import OwnerOrders from './OwnerOrders'
@@ -53,6 +53,10 @@ const features = [
   {icon:Sparkles,title:'Customer loyalty',desc:'Reward returning guests with points earned on completed orders.'},
   {icon:Coffee,title:'Reservations & waitlist',desc:'Accept table reservation requests and manage walk-in waitlists from your owner workspace.'},
   {icon:MessageSquare,title:'Guest feedback',desc:'Collect ratings on completed orders and review guest comments in your owner workspace.'}
+  ,{icon:Tag,title:'Marketing offers',desc:'Create percentage or fixed discounts with branch targeting, expiry dates, minimum order and redemption limits.'}
+  ,{icon:Globe2,title:'Restaurant mini-site',desc:'Share a public restaurant page with your menu, branches, dish photos and reservation link.'}
+  ,{icon:UtensilsCrossed,title:'Dish customizations',desc:'Offer sizes, toppings and paid extras with prices validated securely at checkout.'}
+  ,{icon:Smartphone,title:'Installable app',desc:'Add Rivantoq to your device and reopen its cached app shell during connectivity interruptions.'}
 ]
 
 function App() {
