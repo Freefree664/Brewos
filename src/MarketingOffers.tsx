@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { CalendarClock, CheckCircle2, Copy, Percent, Plus, RefreshCw, Tag, ToggleLeft } from 'lucide-react'
+import { CalendarClock, Copy, Plus, RefreshCw, Tag, ToggleLeft } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Branch={id:string;name:string}
@@ -131,7 +131,7 @@ export default function MarketingOffers({cafeId,branchId,branches}:{cafeId:strin
    {loading&&<p role="status" style={{fontSize:12,color:'#78716c'}}>Loading offers…</p>}
    {rows.map(row=><article key={row.id} style={{border:'1px solid #e7e5e4',borderRadius:12,padding:13,background:'#fff',display:'grid',gap:8}}>
     <div style={{display:'flex',justifyContent:'space-between',gap:9,alignItems:'center',flexWrap:'wrap'}}>
-     <div><b style={{fontSize:14}}>{row.title}</b><small style={{display:'block',color:'#78716c',fontSize:10,marginTop:3}}>{row.branch_id?'Selected branch':'All branches'} · {stateLabel(row)}</small></div>
+     <div><b style={{fontSize:14}}>{row.title}</b><small style={{display:'block',color:'#78716c',fontSize:10,marginTop:3}}>{row.branch_id?(branches.find(branch=>branch.id===row.branch_id)?.name||'Selected branch'):'All branches'} · {stateLabel(row)}</small></div>
      <b style={{color:'#047857',fontSize:16}}>{discountLabel(row)}</b>
     </div>
     <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
