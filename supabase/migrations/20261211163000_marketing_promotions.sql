@@ -238,6 +238,3 @@ $function$;
 revoke all on function public.submit_guest_order_customized_with_promo(text,text,jsonb,text,text,text,text) from public;
 grant execute on function public.submit_guest_order_customized_with_promo(text,text,jsonb,text,text,text,text) to anon,authenticated;
 
--- Cover the branch foreign keys used by branch-scoped reservation and waitlist queries.
-create index if not exists reservation_requests_branch_id_idx on public.reservation_requests(branch_id);
-create index if not exists waitlist_entries_branch_id_idx on public.waitlist_entries(branch_id);
