@@ -13,6 +13,11 @@ export function CustomerOrdering({token,items,sessionActive}:Props){
  const [cart,setCart]=useState<Record<string,number>>({}),[notes,setNotes]=useState('')
  const [customerName,setCustomerName]=useState(''),[customerPhone,setCustomerPhone]=useState('')
  const [loyaltySummary,setLoyaltySummary]=useState<{earned:number;balance:number}|null>(null)
+ const [feedbackRating,setFeedbackRating]=useState(5)
+ const [feedbackComment,setFeedbackComment]=useState('')
+ const [feedbackBusy,setFeedbackBusy]=useState(false)
+ const [feedbackSubmitted,setFeedbackSubmitted]=useState(false)
+ const [feedbackMessage,setFeedbackMessage]=useState('')
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[orderId,setOrderId]=useState(''),[orderNumber,setOrderNumber]=useState<number|null>(null),[orderStatus,setOrderStatus]=useState('pending')
  const [orderBill,setOrderBill]=useState<{subtotal_paise:number;discount_paise:number;tax_paise:number;total_paise:number;restaurant_name:string;upi_id:string|null;items:Array<{name:string;quantity:number;unit_price_paise:number;line_total_paise:number}>}|null>(null)
  const [paymentMode,setPaymentMode]=useState<'upi'|'cash'>('upi')
@@ -56,6 +61,18 @@ export function CustomerOrdering({token,items,sessionActive}:Props){
   }catch{setMessage('Connection problem. Please check your internet and try again.')}
   finally{setBusy(false)}
  }
+ async function submitFeedback(){
+  if(!supabase||!orderId||orderStatus!=='completed'||feedbackBusy||feedbackSubmitted)return
+  setFeedbackBusy(true);setFeedbackMessage('')
+  try{
+   const {data,error}=await supabase.rpc('submit_order_feedback',{p_token:token,p_order_id:orderId,p_rating:feedbackRating,p_comment:feedbackComment.trim()||null})
+   if(error){setFeedbackMessage(error.message||'Feedback could not be submitted. Please try again.');return}
+   const result=data as {success?:boolean;error?:string}|null
+   if(!result?.success){setFeedbackMessage(result?.error||'Feedback could not be submitted.');return}
+   setFeedbackSubmitted(true);setFeedbackMessage('Thank you. Your feedback has been shared with the café team.')
+  }catch{setFeedbackMessage('Connection problem. Please try again when you are online.')}
+  finally{setFeedbackBusy(false)}
+ }
  if(orderId){
   const currentIndex=progress.findIndex(x=>x.key===orderStatus)
   const cancelled=orderStatus==='cancelled'
@@ -66,6 +83,14 @@ export function CustomerOrdering({token,items,sessionActive}:Props){
    <p>Order {orderNumber?('#'+orderNumber):('#'+orderId.slice(0,8))} · Status updates automatically</p>
    {cancelled?<div className="guest-status-current">The café has cancelled this order. Please speak to the café team.</div>:<div className="guest-status-timeline">{progress.map((step,index)=><div className={'guest-status-step '+(index<currentIndex?'done':index===currentIndex?'current':'')} key={step.key}><span className="guest-status-dot">{index<currentIndex?<CheckCircle2 size={15}/>:index===currentIndex?<Clock3 size={15}/>:null}</span><div><b>{step.label}</b>{index===currentIndex&&<small>{step.hint}</small>}</div></div>)}</div>}
    {orderStatus==='completed'&&loyaltySummary&&customerPhone.trim()&&<div style={{marginTop:12,padding:13,borderRadius:12,background:'#ecfdf5',color:'#065f46',textAlign:'left'}}><b>Thanks for being a Rivantoq rewards member!</b><p style={{fontSize:12,margin:'5px 0 0'}}>You earned {loyaltySummary.earned} points. Your new balance is {loyaltySummary.balance} points.</p></div>}
+    {orderStatus==='completed'&&<section style={{marginTop:16,padding:15,border:'1px solid #e7e5e4',borderRadius:14,background:'#fff',color:'#292524',textAlign:'left'}}>
+     <b style={{fontSize:15}}>How was your visit?</b>
+     <p style={{fontSize:11,color:'#78716c',margin:'5px 0 12px'}}>Your rating helps the café team improve its service.</p>
+     {!feedbackSubmitted&&<><div role="group" aria-label="Rate your experience from one to five stars" style={{display:'flex',gap:7,marginBottom:12}}>{[1,2,3,4,5].map(value=><button key={value} type="button" aria-label={value+' star'+(value===1?'':'s')} aria-pressed={feedbackRating===value} onClick={()=>setFeedbackRating(value)} style={{border:'1px solid '+(feedbackRating===value?'#059669':'#e7e5e4'),borderRadius:9,padding:'8px 10px',background:feedbackRating===value?'#ecfdf5':'#fff',color:feedbackRating===value?'#047857':'#a8a29e',fontSize:18}}>★</button>)}</div>
+     <label style={{display:'grid',gap:5,fontSize:11,color:'#57534e'}}>Comment (optional)<textarea value={feedbackComment} onChange={event=>setFeedbackComment(event.target.value.slice(0,1000))} maxLength={1000} rows={3} placeholder="Tell us what went well or what could be better" style={{width:'100%',padding:10,border:'1px solid #d6d3d1',borderRadius:9,resize:'vertical'}}/></label>
+     <button type="button" className="guest-place-order" disabled={feedbackBusy} onClick={()=>void submitFeedback()} style={{marginTop:10}}>{feedbackBusy?'Sending feedback…':'Submit feedback'}</button></>}
+     {feedbackMessage&&<p role="status" style={{fontSize:11,margin:'9px 0 0',padding:10,borderRadius:9,background:feedbackSubmitted?'#ecfdf5':'#f5f5f4',color:feedbackSubmitted?'#065f46':'#57534e'}}>{feedbackMessage}</p>}
+    </section>}
     {orderStatus==='completed'&&orderBill&&<div style={{marginTop:18,padding:16,border:'1px solid #a7f3d0',borderRadius:14,background:'#fff',color:'#292524',textAlign:'left'}}><b style={{fontSize:16}}>Your digital bill</b><p style={{fontSize:12,color:'#78716c',margin:'4px 0 12px'}}>{orderBill.restaurant_name} · Bill #{orderNumber||orderId.slice(0,8)}</p><div style={{display:'grid',gap:7}}>{orderBill.items.map((item,index)=><div key={index} style={{display:'flex',justifyContent:'space-between',gap:10,fontSize:12}}><span>{item.name} × {item.quantity}</span><b>{rupees(item.line_total_paise)}</b></div>)}</div><div style={{borderTop:'1px solid #e7e5e4',marginTop:10,paddingTop:10,display:'grid',gap:5,fontSize:12}}><div style={{display:'flex',justifyContent:'space-between'}}><span>Subtotal</span><b>{rupees(orderBill.subtotal_paise)}</b></div>{orderBill.discount_paise>0&&<div style={{display:'flex',justifyContent:'space-between'}}><span>Discount</span><b>−{rupees(orderBill.discount_paise)}</b></div>}<div style={{display:'flex',justifyContent:'space-between',fontSize:15}}><b>Total to pay</b><b>{rupees(orderBill.total_paise)}</b></div></div><label style={{display:'grid',gap:5,fontSize:12,marginTop:13}}>Choose payment mode<select value={paymentMode} onChange={e=>setPaymentMode(e.target.value as 'upi'|'cash')} style={{padding:10,border:'1px solid #d6d3d1',borderRadius:8,background:'#fff'}}><option value="upi">UPI · Scan QR</option><option value="cash">Cash · Pay at counter</option></select></label>{paymentMode==='upi'&&orderBill.upi_id?<div style={{display:'grid',justifyItems:'center',gap:8,marginTop:12,padding:12,background:'#f0fdf4',borderRadius:12}}><b>Scan to pay {rupees(orderBill.total_paise)}</b><QRCodeSVG value={'upi://pay?pa='+encodeURIComponent(orderBill.upi_id)+'&pn='+encodeURIComponent(orderBill.restaurant_name)+'&am='+(orderBill.total_paise/100).toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Order '+(orderNumber||''))} size={190}/><small>UPI ID: {orderBill.upi_id}</small></div>:paymentMode==='upi'?<p style={{fontSize:12,color:'#b45309',marginTop:10}}>This restaurant has not added its UPI ID yet. Please pay at the counter.</p>:<p style={{fontSize:12,color:'#57534e',marginTop:10}}>Please pay cash at the counter. The restaurant team will confirm your payment.</p>}<p style={{fontSize:10,color:'#78716c',marginBottom:0}}>Keep this bill for your records. Your payment is not confirmed until the restaurant verifies it.</p></div>}
    <p className="guest-tracking-footnote">Keep this page open to see the latest updates. It refreshes automatically.</p>
   </section>
