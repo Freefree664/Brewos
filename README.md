@@ -74,6 +74,10 @@ Owners and managers can add option groups to each menu item, configure required 
 
 Guests can submit one 1–5 star rating and optional comment after their QR order is completed. Feedback is linked to the original order and validated against the table QR token. Owner and manager users can review feedback for their selected branch in Operations → Guest feedback. Each order can receive one feedback submission.
 
+### Public restaurant mini-site
+
+Every approved café can share a public website URL at `?cafe=<cafe-slug>`. The page shows the restaurant profile, available branches, branch-specific public menu, dish photos and search/category filters, plus a reservation link. Owners can copy the website URL from Operations → Reservations & waitlist. The mini-site is menu and discovery only; placing an order still requires a valid active table QR session.
+
 ### Reservations and walk-in waitlist
 
 Owners can copy a public booking URL from Operations → Reservations & waitlist. Guests can submit a reservation request or join the café's walk-in waitlist without creating an account. Requests are branch-scoped, protected by owner/manager RLS, validated by database RPCs, and throttled by phone number. A reservation is a request—not a confirmed booking—until café staff manually confirms it. Rivantoq does not currently send automatic SMS, WhatsApp or email confirmations.
