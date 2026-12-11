@@ -8,6 +8,7 @@ import OwnerPOS from './OwnerPOS'
 import OwnerPaymentSettings from './OwnerPaymentSettings'
 import OwnerOperations from './OwnerOperations'
 import { CustomerOrdering, TablePinIssuer } from './CustomerOrdering'
+import PublicCafePage from './PublicCafe'
 import StaffPortal from './StaffPortal'
 import { PublicReservationPage } from './Reservations'
 
@@ -108,6 +109,7 @@ function App() {
   const guestUrlParams = new URLSearchParams(window.location.search)
   const qrTokenFromUrl = guestUrlParams.get('table') || ''
   const reservationSlugFromUrl = guestUrlParams.get('reserve') || ''
+  const publicCafeSlugFromUrl = guestUrlParams.get('cafe') || ''
   const [cafeName,setCafeName] = useState('')
   const [cafeSlug,setCafeSlug] = useState('')
   const [cafeDescription,setCafeDescription] = useState('')
@@ -276,6 +278,7 @@ function App() {
   }, [qrTokenFromUrl])
   const t = copy[lang]
   if (reservationSlugFromUrl) return <PublicReservationPage slug={reservationSlugFromUrl} />
+  if (publicCafeSlugFromUrl) return <PublicCafePage slug={publicCafeSlugFromUrl} />
   if (qrTokenFromUrl) {
     return <div className="guest-page-shell">
       <main className="guest-page-card">
