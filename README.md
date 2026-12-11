@@ -13,6 +13,7 @@ Rivantoq is a café ordering and management web app built with React, Vite, Type
 - Optional browser notifications while the owner dashboard is open
 - UPI QR subscription requests with transaction-reference submission and manual Super Admin verification
 - Reservation requests and walk-in waitlist management with a public café booking link
+- Menu-item option groups, paid add-ons and server-validated guest order customizations
 - Kitchen display, waiter floor plan, staff invitations, shifts, attendance, leave management and role-scoped staff workspaces
 - Customer loyalty points, guest feedback collection and branch-aware business insights
 
@@ -64,6 +65,10 @@ For a new Supabase project, review and apply migrations in numeric order:
 For an existing project, inspect its migration history and schema first. Do not replay `0001_initial_schema.sql` or blindly rerun the entire sequence on a live database. Apply only missing migrations after verifying that equivalent tables, functions and policies are not already present. In particular, `0007_guest_ordering.sql` has already been applied to the current project; do not apply it again just because it appears in this list.
 
 The POS screen supports item search, quantity changes, dine-in/takeaway/delivery, server-validated discounts, manual cash/card/UPI payment records (including split tenders), UPI QR generation from each restaurant's saved UPI ID, customer WhatsApp bill sharing, and printable receipts. Bills and payment records are stored in the database. UPI QR generation does not verify or collect money: staff must independently verify a payment before recording it as paid. Tax configuration, refunds and payment reconciliation remain future work.
+
+### Menu customizations
+
+Owners and managers can add option groups to each menu item, configure required minimum and maximum selections, and define free or paid options such as size, milk choice, toppings or extras. The public QR menu exposes only active guest-safe options. Guest checkout sends option IDs only; a server-side RPC validates that selections belong to the item, checks group limits, calculates add-on prices from the database, and stores a customization snapshot with the order line.
 
 ### Guest feedback
 
