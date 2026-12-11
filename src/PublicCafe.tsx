@@ -4,7 +4,7 @@ import { supabase } from './lib/supabase'
 
 type BranchInfo = { id:string; name:string; address:string|null }
 type CafeInfo = { cafe_name:string; branches:BranchInfo[] }
-type PublicPromo={id:string;title:string;code:string;description:string;discount_type:'percentage'|'fixed';discount_value:number;min_order_paise:number;max_discount_paise:number|null;ends_at:string|null}
+type PublicPromo={id:string;title:string;code:string;description:string;discount_type:'percentage'|'fixed';discount_value:number;min_order_paise:number;max_discount_paise:number|null;once_per_customer:boolean;ends_at:string|null}
 type PublicItem = { id:string; name:string; description:string|null; image_url:string|null; price_paise:number; option_groups?:Array<{id:string;name:string;options:Array<{id:string;name:string;extra_price_paise:number}>}> }
 type PublicCategory = { id:string; name:string; items:PublicItem[] }
 type PublicMenu = { id:string; name:string; description:string|null; logo_url:string|null; branch:{id:string;name:string;address:string|null}; categories:PublicCategory[] }
@@ -44,7 +44,7 @@ export default function PublicCafePage({slug}:{slug:string}){
  useEffect(()=>{
   let alive=true
   async function loadMenu(){
-   if(!supabase||!branchId){setMenu(null);return}
+   if(!supabase||!branchId){setMenu(null);setPromotions([]);return}
    setMenuLoading(true);setMessage('')
    const {data,error}=await supabase.rpc('get_public_cafe_menu',{p_slug:slug,p_branch_id:branchId})
    if(!alive)return
@@ -100,7 +100,7 @@ export default function PublicCafePage({slug}:{slug:string}){
     {promotions.length>0&&<section style={{...pageCard,padding:15,display:'grid',gap:8,background:'linear-gradient(120deg,#ecfdf5,#fff)'}}>
      <b style={{fontSize:13,color:'#065f46'}}>Current guest offers</b>
      <div style={{display:'grid',gap:7}}>{promotions.map(promo=><div key={promo.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:9,flexWrap:'wrap'}}>
-      <span style={{fontSize:12}}><b>{promo.title}</b> · {promo.discount_type==='percentage'?promo.discount_value+'% off':money(promo.discount_value)+' off'}{promo.min_order_paise>0?' · min. '+money(promo.min_order_paise):''}{promo.description?' · '+promo.description:''}</span>
+      <span style={{fontSize:12}}><b>{promo.title}</b> · {promo.discount_type==='percentage'?promo.discount_value+'% off':money(promo.discount_value)+' off'}{promo.min_order_paise>0?' · min. '+money(promo.min_order_paise):''}{promo.description?' · '+promo.description:''}{promo.once_per_customer?' · one per mobile':''}</span>
       <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(promo.code);setMessage('Promo code '+promo.code+' copied. Use it at QR checkout.')}catch{setMessage('Use promo code '+promo.code+' at QR checkout.')}}} style={{padding:'7px 10px',border:0,borderRadius:9,background:'#047857',color:'#fff',fontSize:11,fontWeight:900,letterSpacing:1}}>{promo.code} · Copy</button>
      </div>)}</div>
     </section>}
