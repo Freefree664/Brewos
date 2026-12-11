@@ -101,7 +101,7 @@ function App() {
   const [tableBusy,setTableBusy] = useState(false)
   const [tableMessage,setTableMessage] = useState('')
   const [newTableToken,setNewTableToken] = useState('')
-  const [qrTableInfo,setQrTableInfo] = useState<{restaurant_name:string;branch_name:string;table_name:string;session_active?:boolean} | null>(null)
+  const [qrTableInfo,setQrTableInfo] = useState<{restaurant_name:string;branch_name:string;table_name:string;session_active?:boolean;cafe_slug?:string;branch_id?:string} | null>(null)
   const [qrTableLoading,setQrTableLoading] = useState(false)
   const [qrTableError,setQrTableError] = useState('')
   const [qrMenuItems,setQrMenuItems] = useState<Array<{id:string;name:string;description:string|null;category:string;price:number;image:string|null;available:boolean;option_groups:Array<{id:string;name:string;required:boolean;min_select:number;max_select:number;options:Array<{id:string;name:string;extra_price_paise:number}>}>}>>([])
@@ -309,7 +309,7 @@ function App() {
           <p style={{fontSize:13,lineHeight:1.6,color:'#78716c'}}>Your table has been identified. Browse the menu. When café staff activate your table, ask them for the six-digit ordering code.</p>
           {qrMenuLoading && <p role="status" style={{fontSize:13,color:'#78716c'}}>Loading menu…</p>}
           {qrMenuError && <p role="status" style={{fontSize:13,color:'#a16207',lineHeight:1.6}}>{qrMenuError}</p>}
-          <CustomerOrdering token={qrTokenFromUrl} items={qrMenuItems} sessionActive={Boolean(qrTableInfo.session_active)} />
+          <CustomerOrdering token={qrTokenFromUrl} items={qrMenuItems} sessionActive={Boolean(qrTableInfo.session_active)} cafeSlug={qrTableInfo.cafe_slug||''} branchId={qrTableInfo.branch_id||''}/>
           <p style={{fontSize:12,fontWeight:700,color:'#a16207',marginTop:18}}>Payment is not collected here. The café team will confirm your order.</p>
         </>}
       </main>
