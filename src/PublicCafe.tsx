@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 
 type BranchInfo = { id:string; name:string; address:string|null }
 type CafeInfo = { cafe_name:string; branches:BranchInfo[] }
+type PublicPromo={id:string;title:string;code:string;description:string;discount_type:'percentage'|'fixed';discount_value:number;min_order_paise:number;max_discount_paise:number|null;ends_at:string|null}
 type PublicItem = { id:string; name:string; description:string|null; image_url:string|null; price_paise:number; option_groups?:Array<{id:string;name:string;options:Array<{id:string;name:string;extra_price_paise:number}>}> }
 type PublicCategory = { id:string; name:string; items:PublicItem[] }
 type PublicMenu = { id:string; name:string; description:string|null; logo_url:string|null; branch:{id:string;name:string;address:string|null}; categories:PublicCategory[] }
@@ -15,6 +16,7 @@ export default function PublicCafePage({slug}:{slug:string}){
  const [info,setInfo]=useState<CafeInfo|null>(null)
  const [branchId,setBranchId]=useState('')
  const [menu,setMenu]=useState<PublicMenu|null>(null)
+ const [promotions,setPromotions]=useState<PublicPromo[]>([])
  const [loading,setLoading]=useState(true)
  const [menuLoading,setMenuLoading]=useState(false)
  const [message,setMessage]=useState('')
@@ -56,6 +58,9 @@ export default function PublicCafePage({slug}:{slug:string}){
     branch:value.branch,
     categories:Array.isArray(value.categories)?value.categories:[]
    })
+   const promoResult=await supabase.rpc('get_public_cafe_promotions',{p_slug:slug,p_branch_id:branchId})
+   if(!alive)return
+   setPromotions(!promoResult.error&&Array.isArray(promoResult.data)?promoResult.data as PublicPromo:[])
   }
   void loadMenu()
   return()=>{alive=false}
@@ -92,6 +97,13 @@ export default function PublicCafePage({slug}:{slug:string}){
    {loading&&<p role="status" style={{padding:16}}>Loading restaurant details…</p>}
    {message&&<p role="status" style={{padding:12,borderRadius:10,background:'#fff',fontSize:12,color:'#92400e'}}>{message}</p>}
    {menu&&<section style={{display:'grid',gap:14}}>
+    {promotions.length>0&&<section style={{...pageCard,padding:15,display:'grid',gap:8,background:'linear-gradient(120deg,#ecfdf5,#fff)'}}>
+     <b style={{fontSize:13,color:'#065f46'}}>Current guest offers</b>
+     <div style={{display:'grid',gap:7}}>{promotions.map(promo=><div key={promo.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:9,flexWrap:'wrap'}}>
+      <span style={{fontSize:12}}><b>{promo.title}</b> · {promo.discount_type==='percentage'?promo.discount_value+'% off':money(promo.discount_value)+' off'}{promo.min_order_paise>0?' · min. '+money(promo.min_order_paise):''}{promo.description?' · '+promo.description:''}</span>
+      <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(promo.code);setMessage('Promo code '+promo.code+' copied. Use it at QR checkout.')}catch{setMessage('Use promo code '+promo.code+' at QR checkout.')}}} style={{padding:'7px 10px',border:0,borderRadius:9,background:'#047857',color:'#fff',fontSize:11,fontWeight:900,letterSpacing:1}}>{promo.code} · Copy</button>
+     </div>)}</div>
+    </section>}
     <div style={{display:'flex',alignItems:'end',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><div><small style={{color:'#047857',fontWeight:900,letterSpacing:1}}>OUR MENU</small><h2 style={{fontSize:23,margin:'4px 0'}}>Made fresh for you</h2></div><span style={{fontSize:11,color:'#78716c'}}>{visibleItems.length} items listed</span></div>
     <label style={{display:'flex',alignItems:'center',gap:8,padding:'11px 13px',border:'1px solid #e7e5e4',borderRadius:11,background:'#fff'}}><Search size={16}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search dishes or ingredients…" style={{border:0,outline:0,flex:1,minWidth:0,font:'inherit'}}/></label>
     <div style={{display:'flex',gap:7,overflowX:'auto',paddingBottom:2}}>{categories.map(value=><button key={value} type="button" onClick={()=>setCategory(value)} style={{whiteSpace:'nowrap',border:'1px solid '+(category===value?'#047857':'#e7e5e4'),borderRadius:30,padding:'8px 13px',background:category===value?'#ecfdf5':'#fff',color:category===value?'#047857':'#57534e',fontSize:11,fontWeight:800}}>{value}</button>)}</div>
