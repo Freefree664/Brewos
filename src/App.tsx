@@ -57,6 +57,7 @@ const features = [
 
 function App() {
   const [lang,setLang] = useState<'en'|'hi'>('en')
+  const [isOnline,setIsOnline] = useState(navigator.onLine)
   const [menu,setMenu] = useState(false)
   const [activeTour,setActiveTour] = useState(0)
   const [dashboard,setDashboard] = useState(false)
@@ -120,6 +121,16 @@ function App() {
   const [subscriptionBusy,setSubscriptionBusy] = useState(false)
   const [subscriptionMessage,setSubscriptionMessage] = useState('')
   const [subscription,setSubscription] = useState<{plan_code:string;starts_at:string;expires_at:string|null;status:string}|null>(null)
+  useEffect(() => {
+    const online = () => setIsOnline(true)
+    const offline = () => setIsOnline(false)
+    window.addEventListener('online', online)
+    window.addEventListener('offline', offline)
+    return () => {
+      window.removeEventListener('online', online)
+      window.removeEventListener('offline', offline)
+    }
+  }, [])
   useEffect(() => {
     if (!supabase) return
     void supabase.auth.getSession().then(({ data }) => {
@@ -282,6 +293,7 @@ function App() {
   if (qrTokenFromUrl) {
     return <div className="guest-page-shell">
       <main className="guest-page-card">
+        {!isOnline&&<div role="status" aria-live="polite" style={{padding:11,marginBottom:14,borderRadius:10,background:'#fffbeb',color:'#92400e',fontSize:12,lineHeight:1.5}}>You are offline. The app shell may still open, but table verification, live orders and payments need an internet connection. Do not assume an order was sent until Rivantoq confirms it.</div>}
         <div className="guest-brand-mark"><Coffee size={25}/></div>
         <div className="guest-brand-name">Rivantoq <span>TABLE SERVICE</span></div>
         <div className="guest-welcome-banner"><div className="guest-welcome-copy"><span>GOOD FOOD. GOOD MOMENTS.</span><h1>Welcome to your table</h1><p>Explore the menu and order your favourites, freshly prepared.</p></div><div className="guest-welcome-art"><UtensilsCrossed size={42}/><Sparkles size={19}/></div></div>
@@ -568,6 +580,7 @@ function App() {
     }
   }
   return <div className="app-shell">
+    {!isOnline&&<div className="rivantoq-offline-banner" role="status" aria-live="polite"><b>You’re offline.</b> Cached app files may open, but restaurant data, bookings, orders and payment updates require a connection.</div>}
     <header className="nav wrap">
       <a className="brand" href="#"><span className="brand-mark"><Coffee size={21}/></span><span>Rivantoq</span></a>
       <nav className={menu?'nav-links open':'nav-links'}>{t.nav.map((n,i)=><a key={n} href={['#platform','#features','#pricing'][i]} onClick={()=>setMenu(false)}>{n}</a>)}</nav>
