@@ -9,6 +9,7 @@ import OwnerPaymentSettings from './OwnerPaymentSettings'
 import OwnerOperations from './OwnerOperations'
 import { CustomerOrdering, TablePinIssuer } from './CustomerOrdering'
 import StaffPortal from './StaffPortal'
+import { PublicReservationPage } from './Reservations'
 
 const copy = {
   en: {
@@ -48,7 +49,8 @@ const features = [
   {icon:ShieldCheck,title:'UPI subscriptions',desc:'Available now: scan a plan-specific UPI QR, submit the transaction reference and await administrator verification.'},
   {icon:Coffee,title:'POS & kitchen tools',desc:'Counter billing, payment recording and a dedicated kitchen order workflow.'},
   {icon:Users,title:'Staff, waiter & analytics',desc:'Team roster, shifts, attendance, table assignments and sales insights.'},
-  {icon:Sparkles,title:'Customer loyalty',desc:'Reward returning guests with points earned on completed orders.'}
+  {icon:Sparkles,title:'Customer loyalty',desc:'Reward returning guests with points earned on completed orders.'},
+  {icon:Coffee,title:'Reservations & waitlist',desc:'Accept table reservation requests and manage walk-in waitlists from your owner workspace.'}
 ]
 
 function App() {
@@ -104,6 +106,7 @@ function App() {
   const [qrMenuError,setQrMenuError] = useState('')
   const guestUrlParams = new URLSearchParams(window.location.search)
   const qrTokenFromUrl = guestUrlParams.get('table') || ''
+  const reservationSlugFromUrl = guestUrlParams.get('reserve') || ''
   const [cafeName,setCafeName] = useState('')
   const [cafeSlug,setCafeSlug] = useState('')
   const [cafeDescription,setCafeDescription] = useState('')
@@ -255,6 +258,7 @@ function App() {
     return () => { active = false; window.clearInterval(timer) }
   }, [qrTokenFromUrl])
   const t = copy[lang]
+  if (reservationSlugFromUrl) return <PublicReservationPage slug={reservationSlugFromUrl} />
   if (qrTokenFromUrl) {
     return <div className="guest-page-shell">
       <main className="guest-page-card">

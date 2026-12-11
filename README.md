@@ -12,15 +12,19 @@ Rivantoq is a café ordering and management web app built with React, Vite, Type
 - Order dashboard with status updates, Supabase Realtime and a 15-second polling fallback
 - Optional browser notifications while the owner dashboard is open
 - UPI QR subscription requests with transaction-reference submission and manual Super Admin verification
+- Reservation requests and walk-in waitlist management with a public café booking link
+- Kitchen display, waiter floor plan, staff invitations, shifts, attendance, leave management and role-scoped staff workspaces
+- Customer loyalty points, feedback records and branch-aware business insights
 
-## Not yet implemented
+## Still planned / integration-dependent
 
-- Dedicated kitchen display / preparation queue
-- Staff scheduling, attendance and waiter assignment
-- Inventory and ingredient tracking
-- Sales reports and analytics
+- Provider-backed AI business assistant and AI-generated menu/marketing content (requires a secured AI provider configuration)
+- Automated payment gateway checkout, refunds, settlement reconciliation and full tax workflows; restaurant UPI QR payments still require staff verification
+- Paid gift-card issuance and redemption, which must be connected to a real payment and liability ledger before being offered for sale
+- Reliable offline order queuing and conflict-safe multi-device synchronization
+- Background push notifications and external messaging integrations
 
-The landing page labels these items as in development. Do not advertise them as available features until they are implemented and tested.
+Do not represent these integration-dependent capabilities as active until their providers, security controls and end-to-end tests are configured.
 
 ## Supabase configuration
 
@@ -55,10 +59,15 @@ For a new Supabase project, review and apply migrations in numeric order:
 18. `0018_restaurant_upi_and_pos_customer_contact.sql`
 19. `0019_guest_digital_bills_and_upi_qr.sql`
 20. `0020_restrict_pos_rpc_anon_access.sql`
+21. `20261211183000_reservations_waitlist.sql`
 
 For an existing project, inspect its migration history and schema first. Do not replay `0001_initial_schema.sql` or blindly rerun the entire sequence on a live database. Apply only missing migrations after verifying that equivalent tables, functions and policies are not already present. In particular, `0007_guest_ordering.sql` has already been applied to the current project; do not apply it again just because it appears in this list.
 
 The POS screen supports item search, quantity changes, dine-in/takeaway/delivery, server-validated discounts, manual cash/card/UPI payment records (including split tenders), UPI QR generation from each restaurant's saved UPI ID, customer WhatsApp bill sharing, and printable receipts. Bills and payment records are stored in the database. UPI QR generation does not verify or collect money: staff must independently verify a payment before recording it as paid. Tax configuration, refunds and payment reconciliation remain future work.
+
+### Reservations and walk-in waitlist
+
+Owners can copy a public booking URL from Operations → Reservations & waitlist. Guests can submit a reservation request or join the café's walk-in waitlist without creating an account. Requests are branch-scoped, protected by owner/manager RLS, validated by database RPCs, and throttled by phone number. A reservation is a request—not a confirmed booking—until café staff manually confirms it. Rivantoq does not currently send automatic SMS, WhatsApp or email confirmations.
 
 The first Super Admin must be added to `public.super_admins` by a trusted project administrator using the Supabase SQL Editor. Do not expose an administrative key in the app.
 
@@ -88,15 +97,9 @@ The static production files are generated in `dist/`.
 
 ## Deployment
 
-Rivantoq currently uses Netlify. The build command and publish directory are configured in `netlify.toml`:
+Rivantoq is deployed from the GitHub `main` branch using GitHub Pages. The production build runs `npm run build` and publishes the Vite `dist` directory. Feature branches are validated before merging; the production site updates only after the deployment workflow succeeds.
 
-- Build command: `npm run build`
-- Publish directory: `dist`
-- Node.js: 20
-
-The `feature/owner-dashboard` branch deploys as a Netlify preview. The production site follows `main`; do not treat a branch preview as the production release. Merge and production release only after the database and end-to-end checks pass.
-
-Hostinger migration can be done later if/when a suitable plan is purchased. The current Vite frontend is static; Supabase continues to provide auth and database services.
+The frontend is static. Supabase continues to provide authentication and database services. A custom domain can be connected later without moving the backend.
 
 ## Operational checks before launch
 

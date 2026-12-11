@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { ChefHat, ClipboardList, Users, BarChart3, Gift, RefreshCw, Clock3, Search, Sparkles } from 'lucide-react'
+import { ChefHat, ClipboardList, Users, BarChart3, Gift, RefreshCw, Clock3, Search, Sparkles, CalendarDays } from 'lucide-react'
 import BusinessInsights from './BusinessInsights'
+import ReservationsDashboard from './Reservations'
 
-type Cafe = { id:string; name:string }
+type Cafe = { id:string; name:string; slug?:string }
 type Branch = { id:string; name:string }
 type Staff = { id:string; full_name:string; phone:string|null; role:string; active:boolean; branch_id:string|null; auth_user_id:string|null; invite_email:string|null }
 type OrderItem = { id:string; item_name_snapshot:string; quantity:number; unit_price_paise:number; unit_cost_paise:number|null; line_total_paise:number }
@@ -16,7 +17,7 @@ type LeaveRequest = { id:string; staff_id:string; starts_on:string; ends_on:stri
 
 const money=(paise:number)=>'₹'+(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const roleNames=['waiter','kitchen','manager','cashier']
-const tabs=[['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles]] as const
+const tabs=[['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles],['reservations','Reservations & waitlist',CalendarDays]] as const
 
 export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
  const [tab,setTab]=useState<(typeof tabs)[number][0]>('kitchen')
@@ -227,6 +228,7 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
   </div>
   {message&&<p role="status" style={{padding:10,borderRadius:9,background:'#f0fdf4',color:'#166534',fontSize:12,overflowWrap:'anywhere'}}>{message}</p>}
   {!cafeId||!branchId?<p style={{fontSize:12,color:'#78716c',padding:18}}>Select an approved restaurant and branch to load operations.</p>:<>
+  {tab==='reservations'&&<ReservationsDashboard cafeId={cafeId} branchId={branchId} cafeSlug={cafes.find(c=>c.id===cafeId)?.slug||''}/>}
   {tab==='kitchen'&&<div id='Rivantoq-kitchen-display' style={{marginTop:18,background:'#fff',padding:4}}>
    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}><h3 style={{margin:0,fontSize:17}}>Kitchen display · {kitchenOrders.length} active</h3><div style={{display:'flex',gap:8,alignItems:'center'}}><span style={{fontSize:11,color:'#78716c'}}>Auto-refreshes every 12 seconds</span><button type='button' className='outline-btn' style={{width:'auto',padding:'7px 9px'}} onClick={()=>{const el=document.getElementById('Rivantoq-kitchen-display');if(el?.requestFullscreen)void el.requestFullscreen().catch(()=>setMessage('Full-screen mode was blocked by this browser.'))}}>Full screen</button></div></div>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(250px,1fr))',gap:12,marginTop:12}}>
