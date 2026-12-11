@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { ChefHat, ClipboardList, Users, BarChart3, Gift, RefreshCw, Clock3, Search, Sparkles, CalendarDays } from 'lucide-react'
+import { ChefHat, ClipboardList, Users, BarChart3, Gift, RefreshCw, Clock3, Search, Sparkles, CalendarDays, MessageSquare } from 'lucide-react'
 import BusinessInsights from './BusinessInsights'
 import ReservationsDashboard from './Reservations'
 
@@ -14,10 +14,11 @@ type Loyalty = { id:string; customer_name:string; customer_phone:string; points_
 type Shift = { id:string; staff_id:string; starts_at:string; ends_at:string }
 type Attendance = { id:string; staff_id:string; check_in_at:string; check_out_at:string|null }
 type LeaveRequest = { id:string; staff_id:string; starts_on:string; ends_on:string; reason:string; status:string }
+type Feedback = { id:string; order_id:string; rating:number; comment:string|null; created_at:string; orders:{order_number:number;branch_id:string}|null }
 
 const money=(paise:number)=>'₹'+(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const roleNames=['waiter','kitchen','manager','cashier']
-const tabs=[['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles],['reservations','Reservations & waitlist',CalendarDays]] as const
+const tabs=[['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles],['reservations','Reservations & waitlist',CalendarDays],['feedback','Guest feedback',MessageSquare]] as const
 
 export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
  const [tab,setTab]=useState<(typeof tabs)[number][0]>('kitchen')
@@ -32,6 +33,7 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
  const [shifts,setShifts]=useState<Shift[]>([])
  const [attendanceRows,setAttendanceRows]=useState<Attendance[]>([])
  const [leaveRequests,setLeaveRequests]=useState<LeaveRequest[]>([])
+ const [feedbackRows,setFeedbackRows]=useState<Feedback[]>([])
  const [leaveStaff,setLeaveStaff]=useState('')
  const [leaveStart,setLeaveStart]=useState('')
  const [leaveEnd,setLeaveEnd]=useState('')
@@ -85,7 +87,8 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
    supabase.from('customer_loyalty_accounts').select('id,customer_name,customer_phone,points_balance,total_orders,total_spend_paise').eq('cafe_id',cafeId).order('updated_at',{ascending:false}).limit(250),
    supabase.from('staff_shifts').select('id,staff_id,starts_at,ends_at').eq('cafe_id',cafeId).eq('branch_id',branchId).gte('ends_at',new Date().toISOString()).order('starts_at').limit(30),
    supabase.from('staff_attendance').select('id,staff_id,check_in_at,check_out_at').eq('cafe_id',cafeId).order('check_in_at',{ascending:false}).limit(30),
-   supabase.from('staff_leave_requests').select('id,staff_id,starts_on,ends_on,reason,status').eq('cafe_id',cafeId).order('created_at',{ascending:false}).limit(50)
+   supabase.from('staff_leave_requests').select('id,staff_id,starts_on,ends_on,reason,status').eq('cafe_id',cafeId).order('created_at',{ascending:false}).limit(50),
+   supabase.from('order_feedback').select('id,order_id,rating,comment,created_at,orders!inner(order_number,branch_id)').eq('cafe_id',cafeId).eq('orders.branch_id',branchId).order('created_at',{ascending:false}).limit(100)
   ])
   setLoading(false)
   const err=results.find(x=>x.error)?.error
@@ -97,6 +100,7 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
   setShifts((results[4].data||[]) as Shift[])
   setAttendanceRows((results[5].data||[]) as Attendance[])
   setLeaveRequests((results[6].data||[]) as LeaveRequest[])
+  setFeedbackRows((results[7].data||[]) as unknown as Feedback[])
  }
  const activeOrders=useMemo(()=>orders.filter(o=>!['completed','cancelled'].includes(o.status)),[orders])
  const kitchenOrders=useMemo(()=>activeOrders.filter(o=>['pending','accepted','preparing','ready'].includes(o.status)),[activeOrders])
@@ -300,6 +304,13 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
    </div>
   </div>}
   {tab==='insights'&&<BusinessInsights orders={orders} loyaltyCount={loyalty.length} staffCount={staff.length} branchName={branches.find(branch=>branch.id===branchId)?.name||'Selected branch'} />}
+  {tab==='feedback'&&<div style={{marginTop:18}}>
+   <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',flexWrap:'wrap'}}><div><h3 style={{margin:'0 0 5px',fontSize:17}}>Guest feedback</h3><p style={{fontSize:11,color:'#78716c',margin:0}}>Ratings submitted by guests after completed QR orders at this branch.</p></div><span style={{padding:'7px 10px',borderRadius:20,background:'#ecfdf5',color:'#047857',fontSize:11,fontWeight:800}}>{feedbackRows.length} reviews · {feedbackRows.length?(feedbackRows.reduce((sum,row)=>sum+row.rating,0)/feedbackRows.length).toFixed(1):'—'} / 5</span></div>
+   <div style={{display:'grid',gap:9,marginTop:12}}>
+    {feedbackRows.map(row=><article key={row.id} style={{border:'1px solid #e7e5e4',borderRadius:12,padding:13,background:'#fff'}}><div style={{display:'flex',justifyContent:'space-between',gap:9,flexWrap:'wrap'}}><b>Order #{row.orders?.order_number||row.order_id.slice(0,8)}</b><span aria-label={row.rating+' out of 5 stars'} style={{color:'#b45309',letterSpacing:2}}>{'★'.repeat(row.rating)}{'☆'.repeat(5-row.rating)}</span></div><p style={{fontSize:10,color:'#78716c',margin:'6px 0'}}>{new Date(row.created_at).toLocaleString()}</p>{row.comment&&<p style={{fontSize:12,color:'#44403c',margin:'5px 0',lineHeight:1.5}}>{row.comment}</p>}</article>)}
+    {!feedbackRows.length&&<p style={{fontSize:12,color:'#78716c',padding:18,textAlign:'center',border:'1px dashed #d6d3d1',borderRadius:11}}>No guest feedback for this branch yet. Guests can leave a rating after their order is completed.</p>}
+   </div>
+  </div>}
   {tab==='loyalty'&&<div style={{marginTop:18}}>
    <h3 style={{margin:'0 0 5px',fontSize:17}}>Customer loyalty</h3><p style={{fontSize:11,color:'#78716c'}}>Customers earn 1 point per ₹10 on completed orders when a phone number is attached. Redeem points at the counter.</p>
    <label style={{display:'flex',gap:8,alignItems:'center',margin:'12px 0'}}><Search size={16}/><input value={loyaltySearch} onChange={e=>setLoyaltySearch(e.target.value)} placeholder="Search customer name or phone" style={{flex:1,padding:10,border:'1px solid #d6d3d1',borderRadius:8}}/></label>
