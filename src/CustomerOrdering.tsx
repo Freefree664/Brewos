@@ -6,14 +6,17 @@ import { Minus, Plus, Search, ShoppingBag, Sparkles, UtensilsCrossed, CheckCircl
 type MenuOption={id:string;name:string;extra_price_paise:number}
 type MenuOptionGroup={id:string;name:string;required:boolean;min_select:number;max_select:number;options:MenuOption[]}
 type MenuItem={id:string;name:string;description:string|null;category:string;price:number;image:string|null;available:boolean;option_groups?:MenuOptionGroup[]}
-type Props={token:string;items:MenuItem[];sessionActive:boolean}
+type PublicPromo={id:string;title:string;code:string;description:string;discount_type:'percentage'|'fixed';discount_value:number;min_order_paise:number;max_discount_paise:number|null;ends_at:string|null}
+type Props={token:string;items:MenuItem[];sessionActive:boolean;cafeSlug?:string;branchId?:string}
 const rupees=(paise:number)=>'₹'+(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const progress=[{key:'pending',label:'Order placed',hint:'Your order has reached the café.'},{key:'accepted',label:'Confirmed',hint:'The café has confirmed your order.'},{key:'preparing',label:'Preparing',hint:'The kitchen is preparing your food.'},{key:'ready',label:'Ready',hint:'Your order is ready to be served.'},{key:'served',label:'Served',hint:'Your order has been served.'},{key:'completed',label:'Completed',hint:'Thank you for visiting us!'}]
 
-export function CustomerOrdering({token,items,sessionActive}:Props){
+export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId=''}:Props){
  const [sessionPin,setSessionPin]=useState('')
  const [cart,setCart]=useState<Record<string,number>>({}),[notes,setNotes]=useState('')
  const [selectedOptionIds,setSelectedOptionIds]=useState<Record<string,string[]>>({})
+ const [promotions,setPromotions]=useState<PublicPromo[]>([])
+ const [promoCode,setPromoCode]=useState('')
  const [customerName,setCustomerName]=useState(''),[customerPhone,setCustomerPhone]=useState('')
  const [loyaltySummary,setLoyaltySummary]=useState<{earned:number;balance:number}|null>(null)
  const [feedbackRating,setFeedbackRating]=useState(5)
@@ -33,6 +36,18 @@ export function CustomerOrdering({token,items,sessionActive}:Props){
  const unitPriceFor=(item:MenuItem)=>item.price+selectedOptionsFor(item).reduce((sum,option)=>sum+option.extra_price_paise,0)
  const total=cartItems.reduce((sum,x)=>sum+unitPriceFor(x)*cart[x.id],0)
  const count=cartItems.reduce((sum,x)=>sum+cart[x.id],0)
+ useEffect(()=>{
+  let active=true
+  async function loadPromotions(){
+   if(!supabase||!cafeSlug||!branchId){setPromotions([]);return}
+   const {data,error}=await supabase.rpc('get_public_cafe_promotions',{p_slug:cafeSlug,p_branch_id:branchId})
+   if(!active)return
+   if(error){setPromotions([]);return}
+   setPromotions(Array.isArray(data)?data as PublicPromo:[])
+  }
+  void loadPromotions()
+  return()=>{active=false}
+ },[cafeSlug,branchId])
  function toggleOption(item:MenuItem,group:MenuOptionGroup,optionId:string,checked:boolean){
   const current=selectedOptionIds[item.id]||[]
   const chosenInGroup=current.filter(id=>group.options.some(option=>option.id===id))
@@ -83,16 +98,17 @@ export function CustomerOrdering({token,items,sessionActive}:Props){
   if(!sessionActive){setMessage('This table is not open for ordering yet. Please wait for café staff to activate it.');return}
   if(!/^\d{6}$/.test(sessionPin)){setMessage('Enter the six-digit code provided by café staff.');return}
   if(!cartItems.length){setMessage('Please add at least one dish to your order.');return}
+  if(promoCode.trim()&&!customerPhone.trim()){setMessage('Enter your mobile number to use a promo code.');return}
   const invalidItem=cartItems.find(item=>!optionsAreValid(item))
   if(invalidItem){setMessage('Please finish the required options for '+invalidItem.name+' before placing your order.');return}
   setBusy(true);setMessage('')
   try{
-   const {data,error}=await supabase.rpc('submit_guest_order_customized',{p_token:token,p_pin:sessionPin,p_items:cartItems.map(x=>({menu_item_id:x.id,quantity:cart[x.id],option_ids:selectedOptionIds[x.id]||[]})),p_notes:notes.trim()||null,p_customer_name:customerName.trim()||null,p_customer_phone:customerPhone.trim()||null})
+   const {data,error}=await supabase.rpc('submit_guest_order_customized_with_promo',{p_token:token,p_pin:sessionPin,p_items:cartItems.map(x=>({menu_item_id:x.id,quantity:cart[x.id],option_ids:selectedOptionIds[x.id]||[]})),p_notes:notes.trim()||null,p_customer_name:customerName.trim()||null,p_customer_phone:customerPhone.trim()||null,p_promo_code:promoCode.trim().toUpperCase()||null})
    if(error){setMessage(error.message||'We could not send your order. Please try again.');return}
    const result=data as {order_id?:string;error?:string;status?:string}|null
    if(result?.error){setMessage(result.error);return}
    if(!result?.order_id){setMessage('The café did not confirm this order. Please ask staff to check and try again.');return}
-   setOrderId(result.order_id);setOrderStatus(result.status||'pending');setCart({});setSelectedOptionIds({});setNotes('');setLoyaltySummary(null)
+   setOrderId(result.order_id);setOrderStatus(result.status||'pending');setCart({});setSelectedOptionIds({});setNotes('');setPromoCode('');setLoyaltySummary(null)
   }catch{setMessage('Connection problem. Please check your internet and try again.')}
   finally{setBusy(false)}
  }
@@ -159,6 +175,13 @@ export function CustomerOrdering({token,items,sessionActive}:Props){
   </section>
  }
  return <section className="guest-ordering">
+  {promotions.length>0&&<section style={{display:'grid',gap:8,padding:13,marginBottom:14,borderRadius:13,border:'1px solid #a7f3d0',background:'linear-gradient(120deg,#ecfdf5,#fff)'}}>
+   <b style={{fontSize:12,color:'#065f46'}}>Offers at this café</b>
+   <div style={{display:'grid',gap:7}}>{promotions.map(promo=><div key={promo.id} style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap',fontSize:11}}>
+    <span><b>{promo.title}</b> · {promo.discount_type==='percentage'?promo.discount_value+'% off':rupees(promo.discount_value)+' off'}{promo.min_order_paise>0?' on orders from '+rupees(promo.min_order_paise):''}</span>
+    <button type="button" className="outline-btn" style={{width:'auto',padding:'6px 9px'}} onClick={()=>{setPromoCode(promo.code);setMessage('Promo code '+promo.code+' added. Apply it at checkout.')}}>{promo.code} · Use</button>
+   </div>)}</div>
+  </section>}
   <div className="guest-menu-heading"><div><span className="guest-eyebrow"><Sparkles size={13}/> FRESH FROM OUR KITCHEN</span><h2>Explore the menu</h2><p>Find your favourites and build your order.</p><button type="button" className="outline-btn" style={{width:'auto',marginTop:10}} onClick={()=>{setCallPanelOpen(true);setCallMessage('');setCallSent(false)}}><PhoneCall size={15}/> Call waiter</button></div><div className="guest-cart-count"><ShoppingBag size={16}/><b>{count}</b><span>in cart</span></div></div>
   {!sessionActive&&<div className="guest-session-closed" role="status"><Clock3 size={18}/><div><b>This table is not open yet</b><span>Your café team must activate this table before you can order.</span></div></div>}
   {sessionActive&&<div className="guest-session-code"><span>TABLE SESSION ACTIVE</span><b>Ready for ordering</b><small>Ask café staff for the six-digit code.</small></div>}
@@ -185,8 +208,9 @@ export function CustomerOrdering({token,items,sessionActive}:Props){
    <div className="guest-checkout-head"><div><span>YOUR SELECTION</span><h3>Your order</h3></div><b>{count} items</b></div>
    {cartItems.map(x=><div className="guest-cart-row" key={x.id}><span>{x.name} × {cart[x.id]}{selectedOptionsFor(x).length>0&&<small style={{display:'block',color:'#78716c',marginTop:3}}>{selectedOptionsFor(x).map(option=>option.name).join(' · ')}</small>}</span><b>{rupees(unitPriceFor(x)*cart[x.id])}</b></div>)}
    <div className="guest-total"><span>Subtotal</span><strong>{rupees(total)}</strong></div>
+   <label className="guest-field">Promo code <span>Optional · discounts are verified at checkout</span><input value={promoCode} onChange={e=>setPromoCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,30))} maxLength={30} placeholder="Enter promo code"/></label>
    <label className="guest-field">Your name <span>Optional</span><input value={customerName} onChange={e=>setCustomerName(e.target.value.slice(0,100))} maxLength={100} placeholder="Name for your order"/></label>
-    <label className="guest-field">Mobile number <span>Optional · Add it to earn reward points</span><input type="tel" value={customerPhone} onChange={e=>setCustomerPhone(e.target.value.slice(0,20))} maxLength={20} placeholder="e.g. +91 98765 43210"/></label>
+    <label className="guest-field">Mobile number <span>{promoCode.trim()?'Required when applying a promo code':'Optional · Add it to earn reward points'}</span><input type="tel" value={customerPhone} onChange={e=>setCustomerPhone(e.target.value.slice(0,20))} maxLength={20} placeholder="e.g. +91 98765 43210"/></label>
     <label className="guest-field">Special instructions <span>Optional</span><textarea value={notes} onChange={e=>setNotes(e.target.value.slice(0,500))} placeholder="Allergies or preparation preferences?"/></label>
    <label className="guest-field">Six-digit code from café staff<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={sessionPin} onChange={e=>setSessionPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter table code" /></label>
    <button type="button" className="guest-place-order" onClick={()=>void placeOrder()} disabled={busy||!cartItems.length||!sessionActive||!/^\d{6}$/.test(sessionPin)||!supabase}>{busy?'Sending your order…':'Place order · '+rupees(total)}</button>
