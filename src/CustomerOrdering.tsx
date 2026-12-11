@@ -6,7 +6,7 @@ import { Minus, Plus, Search, ShoppingBag, Sparkles, UtensilsCrossed, CheckCircl
 type MenuOption={id:string;name:string;extra_price_paise:number}
 type MenuOptionGroup={id:string;name:string;required:boolean;min_select:number;max_select:number;options:MenuOption[]}
 type MenuItem={id:string;name:string;description:string|null;category:string;price:number;image:string|null;available:boolean;option_groups?:MenuOptionGroup[]}
-type PublicPromo={id:string;title:string;code:string;description:string;discount_type:'percentage'|'fixed';discount_value:number;min_order_paise:number;max_discount_paise:number|null;ends_at:string|null}
+type PublicPromo={id:string;title:string;code:string;description:string;discount_type:'percentage'|'fixed';discount_value:number;min_order_paise:number;max_discount_paise:number|null;once_per_customer:boolean;ends_at:string|null}
 type Props={token:string;items:MenuItem[];sessionActive:boolean;cafeSlug?:string;branchId?:string}
 const rupees=(paise:number)=>'₹'+(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const progress=[{key:'pending',label:'Order placed',hint:'Your order has reached the café.'},{key:'accepted',label:'Confirmed',hint:'The café has confirmed your order.'},{key:'preparing',label:'Preparing',hint:'The kitchen is preparing your food.'},{key:'ready',label:'Ready',hint:'Your order is ready to be served.'},{key:'served',label:'Served',hint:'Your order has been served.'},{key:'completed',label:'Completed',hint:'Thank you for visiting us!'}]
@@ -98,7 +98,8 @@ export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId
   if(!sessionActive){setMessage('This table is not open for ordering yet. Please wait for café staff to activate it.');return}
   if(!/^\d{6}$/.test(sessionPin)){setMessage('Enter the six-digit code provided by café staff.');return}
   if(!cartItems.length){setMessage('Please add at least one dish to your order.');return}
-  if(promoCode.trim()&&!customerPhone.trim()){setMessage('Enter your mobile number to use a promo code.');return}
+  const selectedPromo=promotions.find(promo=>promo.code===promoCode.trim().toUpperCase())
+  if(selectedPromo?.once_per_customer&&!customerPhone.trim()){setMessage('Enter your mobile number to use this one-time promo code.');return}
   const invalidItem=cartItems.find(item=>!optionsAreValid(item))
   if(invalidItem){setMessage('Please finish the required options for '+invalidItem.name+' before placing your order.');return}
   setBusy(true);setMessage('')
@@ -210,7 +211,7 @@ export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId
    <div className="guest-total"><span>Subtotal</span><strong>{rupees(total)}</strong></div>
    <label className="guest-field">Promo code <span>Optional · discounts are verified at checkout</span><input value={promoCode} onChange={e=>setPromoCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,30))} maxLength={30} placeholder="Enter promo code"/></label>
    <label className="guest-field">Your name <span>Optional</span><input value={customerName} onChange={e=>setCustomerName(e.target.value.slice(0,100))} maxLength={100} placeholder="Name for your order"/></label>
-    <label className="guest-field">Mobile number <span>{promoCode.trim()?'Required when applying a promo code':'Optional · Add it to earn reward points'}</span><input type="tel" value={customerPhone} onChange={e=>setCustomerPhone(e.target.value.slice(0,20))} maxLength={20} placeholder="e.g. +91 98765 43210"/></label>
+    <label className="guest-field">Mobile number <span>{promotions.find(promo=>promo.code===promoCode.trim().toUpperCase())?.once_per_customer?'Required for this one-use promo code':'Optional · Add it to earn reward points'}</span><input type="tel" value={customerPhone} onChange={e=>setCustomerPhone(e.target.value.slice(0,20))} maxLength={20} placeholder="e.g. +91 98765 43210"/></label>
     <label className="guest-field">Special instructions <span>Optional</span><textarea value={notes} onChange={e=>setNotes(e.target.value.slice(0,500))} placeholder="Allergies or preparation preferences?"/></label>
    <label className="guest-field">Six-digit code from café staff<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={sessionPin} onChange={e=>setSessionPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter table code" /></label>
    <button type="button" className="guest-place-order" onClick={()=>void placeOrder()} disabled={busy||!cartItems.length||!sessionActive||!/^\d{6}$/.test(sessionPin)||!supabase}>{busy?'Sending your order…':'Place order · '+rupees(total)}</button>
