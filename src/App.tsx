@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase, supabaseConfigured } from './lib/supabase'
-import { ArrowRight, BarChart3, Bell, Check, ChevronDown, Coffee, Globe2, LayoutDashboard, Menu, QrCode, ShieldCheck, ShoppingBag, Users, X, Zap, UtensilsCrossed, Sparkles, MessageSquare, Tag, Smartphone } from 'lucide-react'
+import { ArrowRight, BarChart3, Bell, Check, ChevronDown, Coffee, Globe2, LayoutDashboard, Menu, QrCode, ShieldCheck, ShoppingBag, Users, X, Zap, UtensilsCrossed, Sparkles, MessageSquare, Tag, Smartphone, Palette } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import MenuManager from './MenuManager'
 import OwnerOrders from './OwnerOrders'
@@ -57,6 +57,7 @@ const features = [
   ,{icon:Globe2,title:'Restaurant mini-site',desc:'Share a public restaurant page with your menu, branches, dish photos and reservation link.'}
   ,{icon:UtensilsCrossed,title:'Dish customizations',desc:'Offer sizes, toppings and paid extras with prices validated securely at checkout.'}
   ,{icon:Smartphone,title:'Installable app',desc:'Add Rivantoq to your device and reopen its cached app shell during connectivity interruptions.'}
+  ,{icon:Palette,title:'Creative Studio',desc:'Create branded promotion posters and ready-to-copy social captions from your live offers.'}
 ]
 
 function App() {
