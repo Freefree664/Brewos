@@ -8,6 +8,7 @@ import OwnerPOS from './OwnerPOS'
 import OwnerPaymentSettings from './OwnerPaymentSettings'
 import OwnerOperations from './OwnerOperations'
 import { CustomerOrdering, TablePinIssuer } from './CustomerOrdering'
+import PublicCafePage from './PublicCafe'
 import StaffPortal from './StaffPortal'
 import { PublicReservationPage } from './Reservations'
 
@@ -56,6 +57,7 @@ const features = [
 
 function App() {
   const [lang,setLang] = useState<'en'|'hi'>('en')
+  const [isOnline,setIsOnline] = useState(navigator.onLine)
   const [menu,setMenu] = useState(false)
   const [activeTour,setActiveTour] = useState(0)
   const [dashboard,setDashboard] = useState(false)
@@ -102,12 +104,13 @@ function App() {
   const [qrTableInfo,setQrTableInfo] = useState<{restaurant_name:string;branch_name:string;table_name:string;session_active?:boolean} | null>(null)
   const [qrTableLoading,setQrTableLoading] = useState(false)
   const [qrTableError,setQrTableError] = useState('')
-  const [qrMenuItems,setQrMenuItems] = useState<Array<{id:string;name:string;description:string|null;category:string;price:number;image:string|null;available:boolean}>>([])
+  const [qrMenuItems,setQrMenuItems] = useState<Array<{id:string;name:string;description:string|null;category:string;price:number;image:string|null;available:boolean;option_groups:Array<{id:string;name:string;required:boolean;min_select:number;max_select:number;options:Array<{id:string;name:string;extra_price_paise:number}>}>}>>([])
   const [qrMenuLoading,setQrMenuLoading] = useState(false)
   const [qrMenuError,setQrMenuError] = useState('')
   const guestUrlParams = new URLSearchParams(window.location.search)
   const qrTokenFromUrl = guestUrlParams.get('table') || ''
   const reservationSlugFromUrl = guestUrlParams.get('reserve') || ''
+  const publicCafeSlugFromUrl = guestUrlParams.get('cafe') || ''
   const [cafeName,setCafeName] = useState('')
   const [cafeSlug,setCafeSlug] = useState('')
   const [cafeDescription,setCafeDescription] = useState('')
@@ -118,6 +121,16 @@ function App() {
   const [subscriptionBusy,setSubscriptionBusy] = useState(false)
   const [subscriptionMessage,setSubscriptionMessage] = useState('')
   const [subscription,setSubscription] = useState<{plan_code:string;starts_at:string;expires_at:string|null;status:string}|null>(null)
+  useEffect(() => {
+    const online = () => setIsOnline(true)
+    const offline = () => setIsOnline(false)
+    window.addEventListener('online', online)
+    window.addEventListener('offline', offline)
+    return () => {
+      window.removeEventListener('online', online)
+      window.removeEventListener('offline', offline)
+    }
+  }, [])
   useEffect(() => {
     if (!supabase) return
     void supabase.auth.getSession().then(({ data }) => {
@@ -232,7 +245,23 @@ function App() {
             category: String(row.category_name ?? row.category ?? 'Menu'),
             price: Number.isFinite(priceInPaise) ? priceInPaise : 0,
             image: row.image_url == null ? (row.image == null ? null : String(row.image)) : String(row.image_url),
-            available: row.is_available !== false && row.available !== false
+            available: row.is_available !== false && row.available !== false,
+            option_groups: (Array.isArray(row.option_groups) ? row.option_groups : [])
+              .filter((group): group is Record<string, unknown> => Boolean(group) && typeof group === 'object')
+              .map(group => ({
+                id: String(group.id ?? ''),
+                name: String(group.name ?? 'Options'),
+                required: Boolean(group.required),
+                min_select: Number(group.min_select ?? 0),
+                max_select: Number(group.max_select ?? 1),
+                options: (Array.isArray(group.options) ? group.options : [])
+                  .filter((option): option is Record<string, unknown> => Boolean(option) && typeof option === 'object')
+                  .map(option => ({
+                    id: String(option.id ?? ''),
+                    name: String(option.name ?? 'Option'),
+                    extra_price_paise: Math.max(0, Number(option.extra_price_paise ?? 0))
+                  }))
+              }))
           }
         }).filter(item => item.available)
       setQrMenuItems(normalized)
@@ -260,9 +289,11 @@ function App() {
   }, [qrTokenFromUrl])
   const t = copy[lang]
   if (reservationSlugFromUrl) return <PublicReservationPage slug={reservationSlugFromUrl} />
+  if (publicCafeSlugFromUrl) return <PublicCafePage slug={publicCafeSlugFromUrl} />
   if (qrTokenFromUrl) {
     return <div className="guest-page-shell">
       <main className="guest-page-card">
+        {!isOnline&&<div role="status" aria-live="polite" style={{padding:11,marginBottom:14,borderRadius:10,background:'#fffbeb',color:'#92400e',fontSize:12,lineHeight:1.5}}>You are offline. The app shell may still open, but table verification, live orders and payments need an internet connection. Do not assume an order was sent until Rivantoq confirms it.</div>}
         <div className="guest-brand-mark"><Coffee size={25}/></div>
         <div className="guest-brand-name">Rivantoq <span>TABLE SERVICE</span></div>
         <div className="guest-welcome-banner"><div className="guest-welcome-copy"><span>GOOD FOOD. GOOD MOMENTS.</span><h1>Welcome to your table</h1><p>Explore the menu and order your favourites, freshly prepared.</p></div><div className="guest-welcome-art"><UtensilsCrossed size={42}/><Sparkles size={19}/></div></div>
@@ -549,6 +580,7 @@ function App() {
     }
   }
   return <div className="app-shell">
+    {!isOnline&&<div className="rivantoq-offline-banner" role="status" aria-live="polite"><b>You’re offline.</b> Cached app files may open, but restaurant data, bookings, orders and payment updates require a connection.</div>}
     <header className="nav wrap">
       <a className="brand" href="#"><span className="brand-mark"><Coffee size={21}/></span><span>Rivantoq</span></a>
       <nav className={menu?'nav-links open':'nav-links'}>{t.nav.map((n,i)=><a key={n} href={['#platform','#features','#pricing'][i]} onClick={()=>setMenu(false)}>{n}</a>)}</nav>

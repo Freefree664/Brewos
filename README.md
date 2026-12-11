@@ -13,6 +13,7 @@ Rivantoq is a café ordering and management web app built with React, Vite, Type
 - Optional browser notifications while the owner dashboard is open
 - UPI QR subscription requests with transaction-reference submission and manual Super Admin verification
 - Reservation requests and walk-in waitlist management with a public café booking link
+- Menu-item option groups, paid add-ons and server-validated guest order customizations
 - Kitchen display, waiter floor plan, staff invitations, shifts, attendance, leave management and role-scoped staff workspaces
 - Customer loyalty points, guest feedback collection and branch-aware business insights
 
@@ -65,9 +66,21 @@ For an existing project, inspect its migration history and schema first. Do not 
 
 The POS screen supports item search, quantity changes, dine-in/takeaway/delivery, server-validated discounts, manual cash/card/UPI payment records (including split tenders), UPI QR generation from each restaurant's saved UPI ID, customer WhatsApp bill sharing, and printable receipts. Bills and payment records are stored in the database. UPI QR generation does not verify or collect money: staff must independently verify a payment before recording it as paid. Tax configuration, refunds and payment reconciliation remain future work.
 
+### Menu customizations
+
+Owners and managers can add option groups to each menu item, configure required minimum and maximum selections, and define free or paid options such as size, milk choice, toppings or extras. The public QR menu exposes only active guest-safe options. Guest checkout sends option IDs only; a server-side RPC validates that selections belong to the item, checks group limits, calculates add-on prices from the database, and stores a customization snapshot with the order line.
+
 ### Guest feedback
 
 Guests can submit one 1–5 star rating and optional comment after their QR order is completed. Feedback is linked to the original order and validated against the table QR token. Owner and manager users can review feedback for their selected branch in Operations → Guest feedback. Each order can receive one feedback submission.
+
+### Installable app and offline shell
+
+Rivantoq now includes a web app manifest and a service worker that caches the app shell and same-origin static assets. Previously opened application routes can fall back to the cached app shell during a connection outage. Authentication, Supabase APIs, bookings, ordering and payment operations remain online-only; the interface displays an offline warning and never reports a queued order as sent. Keyboard focus, forced-colour focus and reduced-motion defaults are included.
+
+### Public restaurant mini-site
+
+Every approved café can share a public website URL at `?cafe=<cafe-slug>`. The page shows the restaurant profile, available branches, branch-specific public menu, dish photos and search/category filters, plus a reservation link. Owners can copy the website URL from Operations → Reservations & waitlist. The mini-site is menu and discovery only; placing an order still requires a valid active table QR session.
 
 ### Reservations and walk-in waitlist
 

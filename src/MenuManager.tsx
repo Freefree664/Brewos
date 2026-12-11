@@ -14,6 +14,8 @@ type MenuItem = {
 }
 type Category = { id: string; name: string }
 type CostRow = { menu_item_id: string; cost_price_paise: number }
+type OptionGroup = { id:string; menu_item_id:string; name:string; required:boolean; min_select:number; max_select:number; sort_order:number; active:boolean }
+type MenuOption = { id:string; group_id:string; name:string; extra_price_paise:number; sort_order:number; active:boolean }
 
 const fieldStyle: CSSProperties = {
   display: 'block', width: '100%', padding: 11, border: '1px solid #d6d3d1',
@@ -30,6 +32,16 @@ export default function MenuManager({ cafes }: { cafes: Cafe[] }) {
   const [categories, setCategories] = useState<Category[]>([])
   const [items, setItems] = useState<MenuItem[]>([])
   const [costs, setCosts] = useState<Record<string, number>>({})
+  const [optionGroups,setOptionGroups] = useState<OptionGroup[]>([])
+  const [menuOptions,setMenuOptions] = useState<MenuOption[]>([])
+  const [optionEditorItem,setOptionEditorItem] = useState('')
+  const [newGroupName,setNewGroupName] = useState('')
+  const [newGroupRequired,setNewGroupRequired] = useState(false)
+  const [newGroupMin,setNewGroupMin] = useState('0')
+  const [newGroupMax,setNewGroupMax] = useState('1')
+  const [newOptionGroupId,setNewOptionGroupId] = useState('')
+  const [newOptionName,setNewOptionName] = useState('')
+  const [newOptionPrice,setNewOptionPrice] = useState('0')
   const [itemName, setItemName] = useState('')
   const [description, setDescription] = useState('')
   const [categoryName, setCategoryName] = useState('')
@@ -63,7 +75,7 @@ export default function MenuManager({ cafes }: { cafes: Cafe[] }) {
 
   useEffect(() => {
     if (!supabase || !cafeId || !branchId) {
-      setItems([]); setCategories([]); setCosts({})
+      setItems([]); setCategories([]); setCosts({}); setOptionGroups([]); setMenuOptions([])
       return
     }
     void loadMenu()
@@ -73,24 +85,84 @@ export default function MenuManager({ cafes }: { cafes: Cafe[] }) {
     if (!supabase || !cafeId || !branchId) return
     setLoading(true)
     setMessage('')
-    const [itemResult, categoryResult, costResult] = await Promise.all([
+    const [itemResult, categoryResult, costResult, groupResult, optionResult] = await Promise.all([
       supabase.from('menu_items')
         .select('id,name,description,image_url,price_paise,is_available,category_id')
         .eq('cafe_id', cafeId).eq('branch_id', branchId).order('created_at', { ascending: false }),
       supabase.from('menu_categories').select('id,name')
         .eq('cafe_id', cafeId).eq('active', true).or('branch_id.is.null,branch_id.eq.' + branchId).order('sort_order'),
       supabase.from('menu_item_costs').select('menu_item_id,cost_price_paise').eq('cafe_id', cafeId)
+      ,supabase.from('menu_item_option_groups').select('id,menu_item_id,name,required,min_select,max_select,sort_order,active').eq('cafe_id',cafeId).order('sort_order')
+      ,supabase.from('menu_item_options').select('id,group_id,name,extra_price_paise,sort_order,active').eq('cafe_id',cafeId).order('sort_order')
     ])
     setLoading(false)
-    if (itemResult.error || categoryResult.error || costResult.error) {
-      setMessage(itemResult.error?.message || categoryResult.error?.message || costResult.error?.message || 'Could not load the menu.')
+    if (itemResult.error || categoryResult.error || costResult.error || groupResult.error || optionResult.error) {
+      setMessage(itemResult.error?.message || categoryResult.error?.message || costResult.error?.message || groupResult.error?.message || optionResult.error?.message || 'Could not load the menu.')
       return
     }
     setItems((itemResult.data || []) as MenuItem[])
     setCategories((categoryResult.data || []) as Category[])
+    setOptionGroups((groupResult.data || []) as OptionGroup[])
+    setMenuOptions((optionResult.data || []) as MenuOption[])
     const nextCosts: Record<string, number> = {}
     ;((costResult.data || []) as CostRow[]).forEach(row => { nextCosts[row.menu_item_id] = row.cost_price_paise })
     setCosts(nextCosts)
+  }
+
+  async function addOptionGroup(item:MenuItem) {
+    if(!supabase)return
+    const min=Number(newGroupMin),max=Number(newGroupMax)
+    if(!newGroupName.trim()||!Number.isInteger(min)||!Number.isInteger(max)||min<0||max<1||max>10||min>max||(newGroupRequired&&min<1)){
+      setMessage('Enter a valid option group name and selection limits (0–10). Required groups need a minimum of one.')
+      return
+    }
+    setBusy(true);setMessage('')
+    const {data,error}=await supabase.from('menu_item_option_groups').insert({
+      cafe_id:cafeId,menu_item_id:item.id,name:newGroupName.trim(),required:newGroupRequired,
+      min_select:min,max_select:max,sort_order:optionGroups.filter(group=>group.menu_item_id===item.id).length,active:true
+    }).select('id,menu_item_id,name,required,min_select,max_select,sort_order,active').single()
+    setBusy(false)
+    if(error||!data){setMessage(error?.message||'Could not create the option group.');return}
+    setOptionGroups(rows=>[...rows,data as OptionGroup])
+    setNewGroupName('');setNewGroupRequired(false);setNewGroupMin('0');setNewGroupMax('1')
+    setMessage('Option group added. Add options and prices below.')
+  }
+
+  async function addMenuOption(group:OptionGroup) {
+    if(!supabase)return
+    const price=toPaise(newOptionPrice)
+    if(!newOptionName.trim()||!Number.isFinite(price)||price<0||price>10000000){
+      setMessage('Enter an option name and an extra price from ₹0 to ₹1,00,000.')
+      return
+    }
+    setBusy(true);setMessage('')
+    const {data,error}=await supabase.from('menu_item_options').insert({
+      cafe_id:cafeId,group_id:group.id,name:newOptionName.trim(),extra_price_paise:price,
+      sort_order:menuOptions.filter(option=>option.group_id===group.id).length,active:true
+    }).select('id,group_id,name,extra_price_paise,sort_order,active').single()
+    setBusy(false)
+    if(error||!data){setMessage(error?.message||'Could not add this option.');return}
+    setMenuOptions(rows=>[...rows,data as MenuOption])
+    setNewOptionName('');setNewOptionPrice('0');setNewOptionGroupId('')
+    setMessage('Menu option added.')
+  }
+
+  async function toggleOptionActive(option:MenuOption) {
+    if(!supabase)return
+    setBusy(true)
+    const {error}=await supabase.from('menu_item_options').update({active:!option.active}).eq('id',option.id).eq('cafe_id',cafeId)
+    setBusy(false)
+    if(error){setMessage(error.message);return}
+    setMenuOptions(rows=>rows.map(row=>row.id===option.id?{...row,active:!row.active}:row))
+  }
+
+  async function toggleGroupActive(group:OptionGroup) {
+    if(!supabase)return
+    setBusy(true)
+    const {error}=await supabase.from('menu_item_option_groups').update({active:!group.active}).eq('id',group.id).eq('cafe_id',cafeId)
+    setBusy(false)
+    if(error){setMessage(error.message);return}
+    setOptionGroups(rows=>rows.map(row=>row.id===group.id?{...row,active:!row.active}:row))
   }
 
   function resetForm() {
@@ -237,7 +309,7 @@ export default function MenuManager({ cafes }: { cafes: Cafe[] }) {
           {items.map(item => {
             const cost = costs[item.id] ?? 0
             const profit = item.price_paise - cost
-            return <article key={item.id} style={{display:'flex',gap:11,alignItems:'center',border:'1px solid #e7e5e4',borderRadius:11,padding:10,opacity:item.is_available?1:.65}}>
+            return <article key={item.id} style={{display:'flex',flexWrap:'wrap',gap:11,alignItems:'center',border:'1px solid #e7e5e4',borderRadius:11,padding:10,opacity:item.is_available?1:.65}}>
               {item.image_url ? <img src={item.image_url} alt={item.name} style={{width:76,height:76,objectFit:'cover',borderRadius:8}} /> : <div style={{width:76,height:76,display:'grid',placeItems:'center',background:'#f5f5f4',borderRadius:8,fontSize:10,color:'#78716c'}}>No image</div>}
               <div style={{flex:1,minWidth:0}}>
                 <b style={{fontSize:13}}>{item.name}</b><div style={{fontSize:11,color:'#78716c',marginTop:3}}>{categories.find(category => category.id === item.category_id)?.name || 'Uncategorised'}</div>
@@ -247,8 +319,38 @@ export default function MenuManager({ cafes }: { cafes: Cafe[] }) {
               </div>
               <div style={{display:'grid',gap:6}}>
                 <button type="button" className="outline-btn" style={{width:'auto',padding:'7px 9px'}} onClick={() => editItem(item)}>Edit</button>
+                <button type="button" className="outline-btn" style={{width:'auto',padding:'7px 9px'}} onClick={() => {setOptionEditorItem(current=>current===item.id?'':item.id);setNewGroupName('');setMessage('')}}>{optionEditorItem===item.id?'Hide options':'Customize'}</button>
+
                 <button type="button" className="outline-btn" style={{width:'auto',padding:'7px 9px'}} onClick={() => void toggleAvailability(item)} disabled={busy}>{item.is_available?'Disable':'Enable'}</button>
               </div>
+              {optionEditorItem===item.id&&<div style={{width:'100%',flexBasis:'100%',borderTop:'1px solid #e7e5e4',paddingTop:12,marginTop:5,display:'grid',gap:10}}>
+                <b style={{fontSize:12}}>Guest customizations · {item.name}</b>
+                {optionGroups.filter(group=>group.menu_item_id===item.id).map(group=><section key={group.id} style={{border:'1px solid #e7e5e4',borderRadius:10,padding:10,display:'grid',gap:8,background:group.active?'#fff':'#fafaf9'}}>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+                    <div><b style={{fontSize:12}}>{group.name}</b><small style={{display:'block',fontSize:10,color:'#78716c'}}>{group.required?'Required':'Optional'} · guests choose {group.min_select}–{group.max_select}</small></div>
+                    <button type="button" className="outline-btn" style={{width:'auto',padding:'6px 8px'}} disabled={busy} onClick={()=>void toggleGroupActive(group)}>{group.active?'Disable group':'Enable group'}</button>
+                  </div>
+                  {menuOptions.filter(option=>option.group_id===group.id).map(option=><div key={option.id} style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',fontSize:11,opacity:option.active?1:.55}}>
+                    <span>{option.name} · +{money(option.extra_price_paise)}</span>
+                    <button type="button" className="outline-btn" style={{width:'auto',padding:'5px 8px'}} disabled={busy} onClick={()=>void toggleOptionActive(option)}>{option.active?'Disable':'Enable'}</button>
+                  </div>)}
+                  {group.active&&<form onSubmit={event=>{event.preventDefault();void addMenuOption(group)}} style={{display:'grid',gridTemplateColumns:'minmax(100px,1fr) 100px auto',gap:7,alignItems:'end'}}>
+                    <label style={{fontSize:10}}>Option name<input required maxLength={80} value={newOptionGroupId===group.id?newOptionName:''} onFocus={()=>setNewOptionGroupId(group.id)} onChange={event=>{setNewOptionGroupId(group.id);setNewOptionName(event.target.value)}} style={fieldStyle} placeholder="e.g. Extra cheese"/></label>
+                    <label style={{fontSize:10}}>Extra ₹<input required type="number" min="0" step="0.01" value={newOptionGroupId===group.id?newOptionPrice:'0'} onFocus={()=>setNewOptionGroupId(group.id)} onChange={event=>{setNewOptionGroupId(group.id);setNewOptionPrice(event.target.value)}} style={fieldStyle}/></label>
+                    <button type="submit" className="btn" disabled={busy} style={{padding:'9px 10px'}}>Add</button>
+                  </form>}
+                </section>)}
+                <form onSubmit={event=>{event.preventDefault();void addOptionGroup(item)}} style={{display:'grid',gap:8,border:'1px dashed #a7f3d0',borderRadius:10,padding:10,background:'#f0fdf4'}}>
+                  <b style={{fontSize:11}}>Create option group</b>
+                  <label style={{fontSize:10}}>Group name<input required maxLength={80} value={newGroupName} onChange={event=>setNewGroupName(event.target.value)} style={fieldStyle} placeholder="e.g. Choose your size"/></label>
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
+                    <label style={{fontSize:10}}>Minimum selections<input type="number" min="0" max="10" value={newGroupMin} onChange={event=>{setNewGroupMin(event.target.value);if(Number(event.target.value)>0)setNewGroupRequired(true)}} style={fieldStyle}/></label>
+                    <label style={{fontSize:10}}>Maximum selections<input type="number" min="1" max="10" value={newGroupMax} onChange={event=>setNewGroupMax(event.target.value)} style={fieldStyle}/></label>
+                  </div>
+                  <label style={{display:'flex',alignItems:'center',gap:7,fontSize:11}}><input type="checkbox" checked={newGroupRequired} onChange={event=>{setNewGroupRequired(event.target.checked);if(event.target.checked&&Number(newGroupMin)<1)setNewGroupMin('1')}}/>Required group</label>
+                  <button type="submit" className="btn" style={{width:'100%',justifyContent:'center'}} disabled={busy}>Add option group</button>
+                </form>
+              </div>}
             </article>
           })}
         </div>
