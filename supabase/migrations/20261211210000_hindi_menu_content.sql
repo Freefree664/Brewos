@@ -1,49 +1,19 @@
--- Optional Hindi menu content plus public restaurant-site branding projection.
--- Optional Hindi translations for café menu content.
+-- Optional Hindi names and descriptions for public menu display.
 alter table public.menu_items
   add column if not exists name_hi text,
   add column if not exists description_hi text;
 alter table public.menu_categories
   add column if not exists name_hi text;
 
-do $
-begin
-  if not exists(select 1 from pg_constraint where conrelid='public.menu_items'::regclass and conname='menu_items_name_hi_length_check') then
-    alter table public.menu_items add constraint menu_items_name_hi_length_check check (name_hi is null or char_length(name_hi)<=120);
-  end if;
-  if not exists(select 1 from pg_constraint where conrelid='public.menu_items'::regclass and conname='menu_items_description_hi_length_check') then
-    alter table public.menu_items add constraint menu_items_description_hi_length_check check (description_hi is null or char_length(description_hi)<=500);
-  end if;
-  if not exists(select 1 from pg_constraint where conrelid='public.menu_categories'::regclass and conname='menu_categories_name_hi_length_check') then
-    alter table public.menu_categories add constraint menu_categories_name_hi_length_check check (name_hi is null or char_length(name_hi)<=100);
-  end if;
-end $;
-
-alter table public.cafes
-  add column if not exists tagline text not null default '',
-  add column if not exists brand_color text not null default '#047857',
-  add column if not exists website_url text,
-  add column if not exists instagram_url text,
-  add column if not exists facebook_url text;
-
-do $$
-begin
-  if not exists(select 1 from pg_constraint where conrelid='public.cafes'::regclass and conname='cafes_tagline_length_check') then
-    alter table public.cafes add constraint cafes_tagline_length_check check (char_length(tagline)<=120);
-  end if;
-  if not exists(select 1 from pg_constraint where conrelid='public.cafes'::regclass and conname='cafes_brand_color_format_check') then
-    alter table public.cafes add constraint cafes_brand_color_format_check check (brand_color ~ '^#[0-9A-Fa-f]{6}$');
-  end if;
-  if not exists(select 1 from pg_constraint where conrelid='public.cafes'::regclass and conname='cafes_website_url_https_check') then
-    alter table public.cafes add constraint cafes_website_url_https_check check (website_url is null or website_url ~ '^https://[^[:space:]]+$');
-  end if;
-  if not exists(select 1 from pg_constraint where conrelid='public.cafes'::regclass and conname='cafes_instagram_url_check') then
-    alter table public.cafes add constraint cafes_instagram_url_check check (instagram_url is null or instagram_url ~ '^https://(www\.)?instagram\.com/[^[:space:]]*$');
-  end if;
-  if not exists(select 1 from pg_constraint where conrelid='public.cafes'::regclass and conname='cafes_facebook_url_check') then
-    alter table public.cafes add constraint cafes_facebook_url_check check (facebook_url is null or facebook_url ~ '^https://(www\.)?facebook\.com/[^[:space:]]*$');
-  end if;
-end $$;
+alter table public.menu_items
+  add constraint menu_items_name_hi_length_check
+  check (name_hi is null or char_length(name_hi)<=120);
+alter table public.menu_items
+  add constraint menu_items_description_hi_length_check
+  check (description_hi is null or char_length(description_hi)<=500);
+alter table public.menu_categories
+  add constraint menu_categories_name_hi_length_check
+  check (name_hi is null or char_length(name_hi)<=100);
 
 create or replace function public.get_public_cafe_menu(p_slug text,p_branch_id uuid)
 returns jsonb
