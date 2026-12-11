@@ -74,6 +74,10 @@ Owners and managers can add option groups to each menu item, configure required 
 
 Guests can submit one 1–5 star rating and optional comment after their QR order is completed. Feedback is linked to the original order and validated against the table QR token. Owner and manager users can review feedback for their selected branch in Operations → Guest feedback. Each order can receive one feedback submission.
 
+### Installable app and offline shell
+
+Rivantoq now includes a web app manifest and a service worker that caches the app shell and same-origin static assets. Previously opened application routes can fall back to the cached app shell during a connection outage. Authentication, Supabase APIs, bookings, ordering and payment operations remain online-only; the interface displays an offline warning and never reports a queued order as sent. Keyboard focus, forced-colour focus and reduced-motion defaults are included.
+
 ### Public restaurant mini-site
 
 Every approved café can share a public website URL at `?cafe=<cafe-slug>`. The page shows the restaurant profile, available branches, branch-specific public menu, dish photos and search/category filters, plus a reservation link. Owners can copy the website URL from Operations → Reservations & waitlist. The mini-site is menu and discovery only; placing an order still requires a valid active table QR session.
