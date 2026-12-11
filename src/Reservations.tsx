@@ -152,6 +152,9 @@ export default function ReservationsDashboard({ cafeId, branchId, cafeSlug }: { 
   const bookingUrl = cafeSlug
     ? window.location.origin + import.meta.env.BASE_URL + '?reserve=' + encodeURIComponent(cafeSlug) + (branchId ? '&branch=' + encodeURIComponent(branchId) : '')
     : ''
+  const publicSiteUrl = cafeSlug
+    ? window.location.origin + import.meta.env.BASE_URL + '?cafe=' + encodeURIComponent(cafeSlug) + (branchId ? '&branch=' + encodeURIComponent(branchId) : '')
+    : ''
   async function copyBookingUrl() {
     if (!bookingUrl) { setMessage('This restaurant does not have a public web address yet.'); return }
     try {
@@ -166,7 +169,8 @@ export default function ReservationsDashboard({ cafeId, branchId, cafeSlug }: { 
       <h3 style={{ margin: '7px 0 4px', fontSize: 18 }}>Reservations & walk-in waitlist</h3>
       <p style={muted}>Share this branch-specific link so guests can submit a request. Confirm reservations manually after checking real table availability.</p>
       <button type="button" className="btn" onClick={() => void copyBookingUrl()} disabled={!bookingUrl}><Copy size={14}/> Copy public booking link</button>
-      {bookingUrl && <p style={{ ...muted, overflowWrap: 'anywhere', marginBottom: 0 }}>{bookingUrl}</p>}
+      <button type="button" className="outline-btn" style={{width:'auto'}} onClick={async()=>{if(!publicSiteUrl)return;try{await navigator.clipboard.writeText(publicSiteUrl);setMessage('Public restaurant website link copied.')}catch{setMessage('Copy this restaurant website link: '+publicSiteUrl)}}} disabled={!publicSiteUrl}><Copy size={14}/> Copy restaurant website link</button>
+      {bookingUrl && <p style={{ ...muted, overflowWrap: 'anywhere', marginBottom: 0 }}>Booking: {bookingUrl}</p>}{publicSiteUrl&&<p style={{...muted,overflowWrap:'anywhere',margin:0}}>Website: {publicSiteUrl}</p>}
     </section>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <button type="button" className={view==='reservations'?'btn':'outline-btn'} style={{ width: 'auto' }} onClick={() => setView('reservations')}><CalendarDays size={15}/> Reservation requests ({reservations.length})</button>
