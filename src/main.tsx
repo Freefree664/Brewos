@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import DashboardSectionBoundary from './DashboardSectionBoundary'
 import './styles.css'
 import './immersive.css'
 import './visual-atmosphere.css'
@@ -17,5 +18,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode><App /></React.StrictMode>,
+  <React.StrictMode><DashboardSectionBoundary title="Rivantoq application"><App /></DashboardSectionBoundary></React.StrictMode>,
 )
