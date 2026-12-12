@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { ChefHat, ClipboardList, Users, BarChart3, Gift, RefreshCw, Clock3, Search, Sparkles, CalendarDays, MessageSquare, Tag, Palette, Globe2 } from 'lucide-react'
+import { ChefHat, ClipboardList, Users, BarChart3, Gift, RefreshCw, Clock3, Search, Sparkles, CalendarDays, MessageSquare, Tag, Palette, Globe2, History } from 'lucide-react'
 import BusinessInsights from './BusinessInsights'
 import ReservationsDashboard from './Reservations'
 import MarketingOffers from './MarketingOffers'
@@ -18,10 +18,11 @@ type Shift = { id:string; staff_id:string; starts_at:string; ends_at:string }
 type Attendance = { id:string; staff_id:string; check_in_at:string; check_out_at:string|null }
 type LeaveRequest = { id:string; staff_id:string; starts_on:string; ends_on:string; reason:string; status:string }
 type Feedback = { id:string; order_id:string; rating:number; comment:string|null; created_at:string; orders:{order_number:number;branch_id:string}|null }
+type ActivityEvent = { id:string; entity_type:string; entity_id:string; action:string; summary:string; changed_fields:string[]; created_at:string; actor_id:string|null; branch_id:string|null }
 
 const money=(paise:number)=>'₹'+(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const roleNames=['waiter','kitchen','manager','cashier']
-const tabs=[['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles],['reservations','Reservations & waitlist',CalendarDays],['feedback','Guest feedback',MessageSquare],['marketing','Offers & promo codes',Tag],['creative','Creative Studio',Palette],['website','Website settings',Globe2]] as const
+const tabs=[['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles],['reservations','Reservations & waitlist',CalendarDays],['feedback','Guest feedback',MessageSquare],['marketing','Offers & promo codes',Tag],['creative','Creative Studio',Palette],['website','Website settings',Globe2],['activity','Activity log',History]] as const
 
 export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
  const [tab,setTab]=useState<(typeof tabs)[number][0]>('kitchen')
@@ -37,6 +38,7 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
  const [attendanceRows,setAttendanceRows]=useState<Attendance[]>([])
  const [leaveRequests,setLeaveRequests]=useState<LeaveRequest[]>([])
  const [feedbackRows,setFeedbackRows]=useState<Feedback[]>([])
+ const [activityRows,setActivityRows]=useState<ActivityEvent[]>([])
  const [leaveStaff,setLeaveStaff]=useState('')
  const [leaveStart,setLeaveStart]=useState('')
  const [leaveEnd,setLeaveEnd]=useState('')
@@ -91,7 +93,8 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
    supabase.from('staff_shifts').select('id,staff_id,starts_at,ends_at').eq('cafe_id',cafeId).eq('branch_id',branchId).gte('ends_at',new Date().toISOString()).order('starts_at').limit(30),
    supabase.from('staff_attendance').select('id,staff_id,check_in_at,check_out_at').eq('cafe_id',cafeId).order('check_in_at',{ascending:false}).limit(30),
    supabase.from('staff_leave_requests').select('id,staff_id,starts_on,ends_on,reason,status').eq('cafe_id',cafeId).order('created_at',{ascending:false}).limit(50),
-   supabase.from('order_feedback').select('id,order_id,rating,comment,created_at,orders!inner(order_number,branch_id)').eq('cafe_id',cafeId).eq('orders.branch_id',branchId).order('created_at',{ascending:false}).limit(100)
+   supabase.from('order_feedback').select('id,order_id,rating,comment,created_at,orders!inner(order_number,branch_id)').eq('cafe_id',cafeId).eq('orders.branch_id',branchId).order('created_at',{ascending:false}).limit(100),
+   supabase.from('activity_audit_logs').select('id,entity_type,entity_id,action,summary,changed_fields,created_at,actor_id,branch_id').eq('cafe_id',cafeId).or('branch_id.is.null,branch_id.eq.'+branchId).order('created_at',{ascending:false}).limit(150)
   ])
   setLoading(false)
   const err=results.find(x=>x.error)?.error
@@ -104,6 +107,7 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
   setAttendanceRows((results[5].data||[]) as Attendance[])
   setLeaveRequests((results[6].data||[]) as LeaveRequest[])
   setFeedbackRows((results[7].data||[]) as unknown as Feedback[])
+  setActivityRows((results[8].data||[]) as ActivityEvent[])
  }
  const activeOrders=useMemo(()=>orders.filter(o=>!['completed','cancelled'].includes(o.status)),[orders])
  const kitchenOrders=useMemo(()=>activeOrders.filter(o=>['pending','accepted','preparing','ready'].includes(o.status)),[activeOrders])
@@ -235,6 +239,10 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
   </div>
   {message&&<p role="status" style={{padding:10,borderRadius:9,background:'#f0fdf4',color:'#166534',fontSize:12,overflowWrap:'anywhere'}}>{message}</p>}
   {!cafeId||!branchId?<p style={{fontSize:12,color:'#78716c',padding:18}}>Select an approved restaurant and branch to load operations.</p>:<>
+  {tab==='activity'&&<div style={{marginTop:18}}>
+   <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',flexWrap:'wrap'}}><div><h3 style={{margin:'0 0 5px',fontSize:17}}>Restaurant activity log</h3><p style={{fontSize:11,color:'#78716c',margin:0}}>Recent operational changes for this restaurant and selected branch. Sensitive customer and staff details are not stored in the log.</p></div><span style={{fontSize:11,color:'#78716c'}}>{activityRows.length} recent events</span></div>
+   <div style={{display:'grid',gap:8,marginTop:13}}>{activityRows.map(event=><article key={event.id} style={{display:'flex',gap:10,alignItems:'flex-start',padding:12,border:'1px solid #e7e5e4',borderRadius:11,background:'#fff'}}><span style={{display:'grid',placeItems:'center',width:34,height:34,flexShrink:0,borderRadius:10,background:event.action==='DELETE'?'#fef2f2':'#ecfdf5',color:event.action==='DELETE'?'#b91c1c':'#047857'}}><History size={16}/></span><div style={{flex:1,minWidth:0}}><b style={{fontSize:12}}>{event.summary}</b><div style={{fontSize:10,color:'#78716c',marginTop:4}}>{event.entity_type.replace(/_/g,' ')} · {event.actor_id?'Signed-in team action':'Guest or automated action'} · {new Date(event.created_at).toLocaleString()}</div>{event.changed_fields?.length>0&&<div style={{fontSize:10,color:'#57534e',marginTop:4}}>Changed: {event.changed_fields.join(', ').replace(/_/g,' ')}</div>}</div><span style={{fontSize:9,fontWeight:800,color:event.action==='DELETE'?'#b91c1c':'#047857'}}>{event.action}</span></article>)}{!activityRows.length&&<p style={{fontSize:12,color:'#78716c',padding:18,textAlign:'center',border:'1px dashed #d6d3d1',borderRadius:11}}>No activity has been recorded for this branch yet. New menu, order, team and service changes will appear here.</p>}</div>
+  </div>}
   {tab==='reservations'&&<ReservationsDashboard cafeId={cafeId} branchId={branchId} cafeSlug={cafes.find(c=>c.id===cafeId)?.slug||''}/>}
   {tab==='marketing'&&<MarketingOffers cafeId={cafeId} branchId={branchId} branches={branches}/>}
   {tab==='creative'&&<CreativeStudio cafeId={cafeId} branchId={branchId} cafeName={cafes.find(c=>c.id===cafeId)?.name||'Your café'}/>}
