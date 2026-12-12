@@ -4,6 +4,7 @@ import App from './App'
 import './styles.css'
 import './immersive.css'
 import './visual-atmosphere.css'
+import './three-dimensional.css'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

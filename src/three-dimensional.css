@@ -1,0 +1,98 @@
+/* Rivantoq 3D experience layer.
+   CSS-only depth keeps the ordering flow lightweight and avoids a WebGL dependency. */
+:root{
+  --rq-depth-shadow:0 22px 48px rgba(11,61,39,.13),0 5px 12px rgba(11,61,39,.06);
+  --rq-depth-shadow-hover:0 32px 64px rgba(11,61,39,.19),0 10px 22px rgba(11,61,39,.09);
+  --rq-edge:rgba(255,255,255,.78);
+}
+html{scroll-behavior:smooth}
+body{perspective:1600px}
+button,.btn,.outline-btn,a{transition:transform .24s cubic-bezier(.2,.7,.2,1),box-shadow .24s,border-color .24s,background-color .24s}
+button:active,.btn:active,.outline-btn:active{transform:translateY(2px) scale(.985)}
+.btn,.outline-btn{box-shadow:0 8px 0 rgba(4,91,59,.10),0 13px 24px rgba(4,91,59,.10),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn:hover,.outline-btn:hover{transform:translateY(-3px) translateZ(8px);box-shadow:0 11px 0 rgba(4,91,59,.08),0 20px 32px rgba(4,91,59,.16),inset 0 1px 0 rgba(255,255,255,.45)}
+input,select,textarea{transition:border-color .2s,box-shadow .2s,transform .2s}
+input:focus,select:focus,textarea:focus{box-shadow:0 8px 22px rgba(5,150,105,.10);transform:translateZ(3px)}
+/* The customer QR experience */
+.guest-page-shell{perspective:1700px;transform-style:preserve-3d;padding:clamp(12px,3vw,30px)}
+.guest-page-card{position:relative;isolation:isolate;transform-style:preserve-3d;border:1px solid rgba(255,255,255,.88)!important;border-radius:30px!important;background:linear-gradient(150deg,rgba(255,255,255,.97),rgba(247,252,246,.96) 58%,rgba(255,250,239,.96))!important;box-shadow:0 38px 90px rgba(14,62,41,.17),0 9px 22px rgba(14,62,41,.07),inset 0 1px 0 #fff!important;overflow:hidden;animation:rq-page-arrive .75s cubic-bezier(.2,.8,.2,1) both}
+.guest-page-card:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.55;background:radial-gradient(circle at 8% 3%,#a7ebc5 0,transparent 25%),radial-gradient(circle at 95% 22%,#f6d9ad 0,transparent 22%);transform:translateZ(-2px)}
+.guest-brand-mark{box-shadow:0 13px 24px rgba(4,120,87,.22),inset 0 1px 0 #fff8;transform:translateZ(25px) rotate(-5deg);animation:rq-mark-hover 6s ease-in-out infinite}
+.guest-welcome-banner{transform-style:preserve-3d;border:1px solid rgba(255,255,255,.22);box-shadow:0 22px 38px rgba(6,78,59,.22),inset 0 1px 0 #ffffff45;transform:translateZ(28px) rotateX(1.5deg);animation:rq-banner-breathe 8s ease-in-out infinite}
+.guest-welcome-copy,.guest-welcome-art{transform:translateZ(22px)}
+.guest-welcome-art{filter:drop-shadow(0 12px 12px rgba(0,0,0,.12));animation:rq-art-float 5s ease-in-out infinite}
+.guest-ordering{perspective:1300px;transform-style:preserve-3d}
+.guest-menu-heading{transform:translateZ(18px);text-shadow:0 1px 0 #fff}
+.guest-cart-count,.guest-session-code,.guest-session-closed{transform:translateZ(24px);box-shadow:var(--rq-depth-shadow);border:1px solid var(--rq-edge)!important}
+.guest-search{transform:translateZ(16px);box-shadow:0 12px 25px rgba(18,66,43,.07),inset 0 1px 0 #fff}
+.guest-categories{perspective:800px}
+.guest-categories button{box-shadow:0 5px 0 rgba(7,87,57,.08),0 8px 16px rgba(7,87,57,.06);transform:translateZ(4px)}
+.guest-categories button.active{transform:translateY(-2px) translateZ(12px);box-shadow:0 8px 0 rgba(7,87,57,.08),0 14px 22px rgba(7,87,57,.12)}
+.guest-menu-grid{perspective:1500px;transform-style:preserve-3d;gap:clamp(12px,2vw,20px)!important}
+.guest-dish-card{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(255,255,255,.92)!important;border-radius:22px!important;background:linear-gradient(150deg,#fff,#f5fbf5)!important;box-shadow:0 14px 28px rgba(16,61,40,.10),0 3px 8px rgba(16,61,40,.04),inset 0 1px 0 #fff;transform-style:preserve-3d;animation:rq-card-enter .6s both}
+.guest-dish-card:nth-child(3n+2){animation-delay:.07s}
+.guest-dish-card:nth-child(3n){animation-delay:.13s}
+.guest-dish-card:after{content:"";position:absolute;z-index:5;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.38),transparent 35%,transparent 72%,rgba(7,125,82,.06))}
+.guest-dish-image{transform:translateZ(13px);transform-style:preserve-3d;overflow:hidden}
+.guest-dish-image img{transition:transform .65s cubic-bezier(.2,.75,.2,1),filter .65s;filter:saturate(1.04)}
+.guest-dish-card:hover{transform:translateY(-8px) rotateX(3deg) rotateY(-2deg) translateZ(12px);box-shadow:var(--rq-depth-shadow-hover)}
+.guest-dish-card:hover .guest-dish-image img{transform:scale(1.075) translateZ(12px);filter:saturate(1.14)}
+.guest-dish-category{box-shadow:0 7px 16px rgba(0,0,0,.15);backdrop-filter:blur(12px)}
+.guest-dish-info{transform:translateZ(9px);position:relative}
+.guest-dish-info h3{text-shadow:0 1px 0 #fff}
+.guest-qty-control{border:1px solid #d8eadc;border-radius:14px;padding:3px;background:linear-gradient(145deg,#fff,#eaf7ed);box-shadow:0 7px 15px rgba(6,91,56,.10)}
+.guest-qty-control button{box-shadow:0 3px 0 rgba(4,120,87,.12)}
+.guest-checkout{position:relative;transform:translateZ(30px);transform-style:preserve-3d;border:1px solid rgba(255,255,255,.9)!important;border-radius:24px!important;background:linear-gradient(145deg,#fff,#f1faf2 70%,#fff8ed)!important;box-shadow:0 28px 55px rgba(8,74,46,.16),inset 0 1px 0 #fff!important}
+.guest-checkout:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(120deg,#ffffff88,transparent 42%);transform:translateZ(2px)}
+.guest-checkout-head,.guest-cart-row,.guest-total,.guest-field{position:relative;transform:translateZ(8px)}
+.guest-place-order{box-shadow:0 7px 0 #075c43,0 14px 24px rgba(4,120,87,.22),inset 0 1px 0 #ffffff55!important;transition:transform .2s,box-shadow .2s!important}
+.guest-place-order:hover{transform:translateY(-3px) translateZ(8px)!important;box-shadow:0 9px 0 #075c43,0 20px 30px rgba(4,120,87,.27),inset 0 1px 0 #ffffff55!important}
+.guest-order-tracking{transform-style:preserve-3d;border:1px solid rgba(255,255,255,.9)!important;border-radius:26px!important;background:linear-gradient(145deg,#fff,#f1faf3)!important;box-shadow:var(--rq-depth-shadow-hover)!important;animation:rq-page-arrive .65s both}
+.guest-success-icon{box-shadow:0 14px 26px rgba(4,120,87,.18);transform:translateZ(24px);animation:rq-success-pop .6s cubic-bezier(.2,.8,.2,1) both}
+.guest-status-step{transform:translateZ(7px)}
+.guest-status-dot{box-shadow:0 5px 12px rgba(4,120,87,.12)}
+.guest-message,.guest-no-items{border:1px solid rgba(255,255,255,.8);box-shadow:var(--rq-depth-shadow)}
+/* Public restaurant mini-site */
+.public-cafe-3d{perspective:1500px;background:radial-gradient(ellipse at 15% 4%,#d8f4e2,transparent 38%),radial-gradient(ellipse at 90% 25%,#f7dfbd,transparent 35%),linear-gradient(155deg,#f4ead8,#f0fdf4 55%,#fff)!important}
+.public-cafe-3d>div{transform-style:preserve-3d}
+.public-cafe-3d header{transform:translateZ(18px)}
+.public-cafe-3d section{transform-style:preserve-3d}
+.public-cafe-3d section[style*="border-radius"]{box-shadow:0 22px 48px rgba(10,61,39,.12),inset 0 1px 0 #fff}
+.public-cafe-3d article{transform-style:preserve-3d;transition:transform .3s,box-shadow .3s}
+.public-cafe-3d article:hover{transform:translateY(-7px) rotateX(3deg) rotateY(-1.5deg) translateZ(10px);box-shadow:var(--rq-depth-shadow-hover)!important}
+.public-cafe-3d article img{transition:transform .6s}
+.public-cafe-3d article:hover img{transform:scale(1.06)}
+/* Owner, POS, kitchen and staff workspaces */
+.owner-workspace-modal{perspective:1800px;transform-style:preserve-3d}
+.owner-workspace-modal>section,.owner-workspace-modal .orders-workspace,.owner-workspace-modal .pos-receipt{transform-style:preserve-3d}
+.owner-workspace-modal .metric-card,.owner-workspace-modal .order-card{border:1px solid rgba(255,255,255,.88);box-shadow:0 15px 28px rgba(8,71,43,.13),inset 0 1px 0 #fff}
+.owner-workspace-modal .metric-card:hover,.owner-workspace-modal .order-card:hover{transform:translateY(-5px) rotateX(2deg) translateZ(8px);box-shadow:var(--rq-depth-shadow-hover)}
+.owner-workspace-modal .orders-tabs button,.owner-workspace-modal button{transition:transform .2s,box-shadow .2s}
+.owner-workspace-modal .orders-tabs button:hover,.owner-workspace-modal button:not(:disabled):hover{transform:translateY(-2px) translateZ(4px)}
+.owner-workspace-modal input,.owner-workspace-modal select,.owner-workspace-modal textarea{box-shadow:inset 0 1px 2px rgba(10,60,40,.04)}
+.orders-workspace,.staff-portal,.pos-workspace{perspective:1300px;transform-style:preserve-3d}
+.order-card,.pos-receipt{transform-style:preserve-3d;box-shadow:0 16px 32px rgba(9,61,39,.11)}
+/* Ambient movement, with restrained amplitude for comfort and performance */
+@keyframes rq-page-arrive{from{opacity:0;transform:translateY(18px) rotateX(2deg)}to{opacity:1;transform:translateY(0) rotateX(0)}}
+@keyframes rq-card-enter{from{opacity:0;transform:translateY(12px) rotateX(4deg)}to{opacity:1;transform:translateY(0) rotateX(0)}}
+@keyframes rq-mark-hover{0%,100%{transform:translateZ(25px) rotate(-5deg)}50%{transform:translateZ(34px) rotate(-1deg)}}
+@keyframes rq-banner-breathe{0%,100%{transform:translateZ(28px) rotateX(1.5deg)}50%{transform:translateZ(34px) rotateX(2.2deg)}}
+@keyframes rq-art-float{0%,100%{transform:translateZ(22px) translateY(0) rotate(0)}50%{transform:translateZ(30px) translateY(-7px) rotate(3deg)}}
+@keyframes rq-success-pop{0%{opacity:0;transform:translateZ(4px) scale(.82)}100%{opacity:1;transform:translateZ(24px) scale(1)}}
+@media(hover:hover) and (pointer:fine){
+ .guest-dish-card{will-change:transform}
+ .guest-dish-card:nth-child(odd):hover{transform:translateY(-8px) rotateX(3deg) rotateY(2deg) translateZ(12px)}
+}
+@media(max-width:760px){
+ .guest-page-shell{padding:10px}
+ .guest-page-card{border-radius:22px!important;padding:18px!important}
+ .guest-menu-grid{gap:12px!important}
+ .guest-dish-card{border-radius:18px!important}
+ .guest-dish-card:hover,.public-cafe-3d article:hover{transform:translateY(-3px) translateZ(5px)}
+ .guest-checkout{transform:translateZ(12px)}
+ .public-cafe-3d{padding:14px 10px 34px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ .guest-dish-card,.guest-page-card,.guest-welcome-banner,.guest-brand-mark,.guest-welcome-art{transform:none!important}
+}

@@ -82,7 +82,7 @@ export default function PublicCafePage({slug}:{slug:string}){
  },[menu,category,search])
  const bookingUrl=window.location.origin+import.meta.env.BASE_URL+'?reserve='+encodeURIComponent(slug)+'&branch='+encodeURIComponent(branchId)
 
- return <main style={{minHeight:'100vh',background:'linear-gradient(155deg,#f4ead8,#f0fdf4 55%,#fff)',padding:'24px 14px 50px',color:'#292524'}}>
+ return <main className="public-cafe-3d" style={{minHeight:'100vh',background:'linear-gradient(155deg,#f4ead8,#f0fdf4 55%,#fff)',padding:'24px 14px 50px',color:'#292524'}}>
   <div style={{maxWidth:1050,margin:'0 auto'}}>
    <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',marginBottom:18}}>
     <div style={{display:'flex',alignItems:'center',gap:10}}>
