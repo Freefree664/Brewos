@@ -11,11 +11,33 @@ type Props={token:string;items:MenuItem[];sessionActive:boolean;cafeSlug?:string
 const rupees=(paise:number)=>'₹'+(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const progress=[{key:'pending',label:'Order placed',hint:'Your order has reached the café.'},{key:'accepted',label:'Confirmed',hint:'The café has confirmed your order.'},{key:'preparing',label:'Preparing',hint:'The kitchen is preparing your food.'},{key:'ready',label:'Ready',hint:'Your order is ready to be served.'},{key:'served',label:'Served',hint:'Your order has been served.'},{key:'completed',label:'Completed',hint:'Thank you for visiting us!'}]
 
+async function payloadFingerprint(value: unknown): Promise<string> {
+ const input=JSON.stringify(value)
+ if(globalThis.crypto?.subtle){
+  const digest=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(input))
+  return Array.from(new Uint8Array(digest)).map(byte=>byte.toString(16).padStart(2,'0')).join('')
+ }
+ let hash=2166136261
+ for(let index=0;index<input.length;index++){hash^=input.charCodeAt(index);hash=Math.imul(hash,16777619)}
+ return (hash>>>0).toString(16).padStart(8,'0')
+}
+function createRequestUuid():string {
+ if(globalThis.crypto?.randomUUID)return globalThis.crypto.randomUUID()
+ if(globalThis.crypto?.getRandomValues){
+  const bytes=new Uint8Array(16);globalThis.crypto.getRandomValues(bytes)
+  bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128
+  const hex=Array.from(bytes).map(byte=>byte.toString(16).padStart(2,'0')).join('')
+  return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20)
+ }
+ throw new Error('This browser cannot create a secure order retry ID. Please update your browser.')
+}
+
 export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId=''}:Props){
  const [sessionPin,setSessionPin]=useState('')
  const [cart,setCart]=useState<Record<string,number>>({}),[notes,setNotes]=useState('')
  const [isOnline,setIsOnline]=useState(()=>typeof navigator==='undefined'?true:navigator.onLine)
  const restoredCartToken=useRef('')
+ const pendingAttempt=useRef<{fingerprint:string;requestId:string}|null>(null)
  const skipCartPersistOnce=useRef(false)
  const [selectedOptionIds,setSelectedOptionIds]=useState<Record<string,string[]>>({})
  const [promotions,setPromotions]=useState<PublicPromo[]>([])
@@ -149,13 +171,28 @@ export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId
   if(invalidItem){setMessage('Please finish the required options for '+invalidItem.name+' before placing your order.');return}
   setBusy(true);setMessage('')
   try{
-   const {data,error}=await supabase.rpc('submit_guest_order_customized_with_promo',{p_token:token,p_pin:sessionPin,p_items:cartItems.map(x=>({menu_item_id:x.id,quantity:cart[x.id],option_ids:selectedOptionIds[x.id]||[]})),p_notes:notes.trim()||null,p_customer_name:customerName.trim()||null,p_customer_phone:customerPhone.trim()||null,p_promo_code:promoCode.trim().toUpperCase()||null})
+   const requestDetails={token,pin:sessionPin,items:cartItems.map(x=>({menu_item_id:x.id,quantity:cart[x.id],option_ids:selectedOptionIds[x.id]||[]})),notes:notes.trim()||null,customerName:customerName.trim()||null,customerPhone:customerPhone.trim()||null,promoCode:promoCode.trim().toUpperCase()||null}
+   const fingerprint=await payloadFingerprint(requestDetails)
+   const storageKey='rivantoq-order-attempt:'+token
+   let requestId=pendingAttempt.current?.fingerprint===fingerprint?pendingAttempt.current.requestId:''
+   try{
+    const saved=localStorage.getItem(storageKey)
+    if(!requestId&&saved){
+     const parsed=JSON.parse(saved) as {fingerprint?:string;requestId?:string}
+     if(parsed.fingerprint===fingerprint&&typeof parsed.requestId==='string')requestId=parsed.requestId
+    }
+   }catch{/* In-memory retry protection remains available when storage is disabled. */}
+   if(!requestId)requestId=createRequestUuid()
+   pendingAttempt.current={fingerprint,requestId}
+   try{localStorage.setItem(storageKey,JSON.stringify({fingerprint,requestId}))}catch{/* The in-memory key still protects retries on this page. */}
+   const {data,error}=await supabase.rpc('submit_guest_order_customized_with_promo_idempotent',{p_request_id:requestId,p_token:token,p_pin:sessionPin,p_items:requestDetails.items,p_notes:requestDetails.notes,p_customer_name:requestDetails.customerName,p_customer_phone:requestDetails.customerPhone,p_promo_code:requestDetails.promoCode})
    if(error){setMessage(error.message||'We could not send your order. Please try again.');return}
    const result=data as {order_id?:string;error?:string;status?:string}|null
    if(result?.error){setMessage(result.error);return}
    if(!result?.order_id){setMessage('The café did not confirm this order. Please ask staff to check and try again.');return}
    setOrderId(result.order_id);setOrderStatus(result.status||'pending');setCart({});setSelectedOptionIds({});setNotes('');setPromoCode('');setLoyaltySummary(null)
-   try{localStorage.removeItem('rivantoq-cart-draft:'+token)}catch{/* Ignore unavailable local storage. */}
+   pendingAttempt.current=null
+   try{localStorage.removeItem('rivantoq-cart-draft:'+token);localStorage.removeItem('rivantoq-order-attempt:'+token)}catch{/* Ignore unavailable local storage. */}
   }catch{setMessage('Connection problem. Please check your internet and try again.')}
   finally{setBusy(false)}
  }
