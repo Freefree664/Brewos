@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { QRCodeSVG } from 'qrcode.react'
 import { Minus, Plus, Search, ShoppingBag, Sparkles, UtensilsCrossed, CheckCircle2, Clock3, PhoneCall, ArrowLeft } from 'lucide-react'
@@ -14,6 +14,8 @@ const progress=[{key:'pending',label:'Order placed',hint:'Your order has reached
 export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId=''}:Props){
  const [sessionPin,setSessionPin]=useState('')
  const [cart,setCart]=useState<Record<string,number>>({}),[notes,setNotes]=useState('')
+ const [isOnline,setIsOnline]=useState(()=>typeof navigator==='undefined'?true:navigator.onLine)
+ const restoredCartToken=useRef('')
  const [selectedOptionIds,setSelectedOptionIds]=useState<Record<string,string[]>>({})
  const [promotions,setPromotions]=useState<PublicPromo[]>([])
  const [promoCode,setPromoCode]=useState('')
@@ -36,6 +38,45 @@ export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId
  const unitPriceFor=(item:MenuItem)=>item.price+selectedOptionsFor(item).reduce((sum,option)=>sum+option.extra_price_paise,0)
  const total=cartItems.reduce((sum,x)=>sum+unitPriceFor(x)*cart[x.id],0)
  const count=cartItems.reduce((sum,x)=>sum+cart[x.id],0)
+ useEffect(()=>{
+  const online=()=>setIsOnline(true),offline=()=>setIsOnline(false)
+  window.addEventListener('online',online);window.addEventListener('offline',offline)
+  return()=>{window.removeEventListener('online',online);window.removeEventListener('offline',offline)}
+ },[])
+ useEffect(()=>{
+  if(!token||!items.length||restoredCartToken.current===token)return
+  restoredCartToken.current=token
+  try{
+   const raw=localStorage.getItem('rivantoq-cart-draft:'+token)
+   if(!raw)return
+   const saved=JSON.parse(raw) as {cart?:Record<string,number>;notes?:string;selectedOptionIds?:Record<string,string[]>;promoCode?:string}
+   const knownItems=new Map(items.map(item=>[item.id,item]))
+   const safeCart:Record<string,number>={}
+   for(const [id,quantity] of Object.entries(saved.cart||{})){
+    const item=knownItems.get(id)
+    if(item?.available&&Number.isInteger(quantity)&&quantity>0)safeCart[id]=Math.min(20,quantity)
+   }
+   const safeOptions:Record<string,string[]>={}
+   for(const [id,optionIds] of Object.entries(saved.selectedOptionIds||{})){
+    const item=knownItems.get(id)
+    if(!item)continue
+    const allowed=new Set((item.option_groups||[]).flatMap(group=>group.options.map(option=>option.id)))
+    safeOptions[id]=Array.isArray(optionIds)?optionIds.filter(optionId=>allowed.has(optionId)):[]
+   }
+   setCart(safeCart);setSelectedOptionIds(safeOptions)
+   setNotes(typeof saved.notes==='string'?saved.notes.slice(0,500):'')
+   setPromoCode(typeof saved.promoCode==='string'?saved.promoCode.slice(0,30):'')
+  }catch{localStorage.removeItem('rivantoq-cart-draft:'+token)}
+ },[token,items])
+ useEffect(()=>{
+  if(!token||restoredCartToken.current!==token||orderId)return
+  try{
+   if(!Object.keys(cart).length&&!notes&&!Object.keys(selectedOptionIds).length&&!promoCode){
+    localStorage.removeItem('rivantoq-cart-draft:'+token);return
+   }
+   localStorage.setItem('rivantoq-cart-draft:'+token,JSON.stringify({cart,notes,selectedOptionIds,promoCode,savedAt:new Date().toISOString()}))
+  }catch{/* Storage may be disabled or full; ordering remains available online. */}
+ },[token,cart,notes,selectedOptionIds,promoCode,orderId])
  useEffect(()=>{
   let active=true
   async function loadPromotions(){
@@ -110,6 +151,7 @@ export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId
    if(result?.error){setMessage(result.error);return}
    if(!result?.order_id){setMessage('The café did not confirm this order. Please ask staff to check and try again.');return}
    setOrderId(result.order_id);setOrderStatus(result.status||'pending');setCart({});setSelectedOptionIds({});setNotes('');setPromoCode('');setLoyaltySummary(null)
+   try{localStorage.removeItem('rivantoq-cart-draft:'+token)}catch{/* Ignore unavailable local storage. */}
   }catch{setMessage('Connection problem. Please check your internet and try again.')}
   finally{setBusy(false)}
  }
@@ -214,8 +256,9 @@ export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId
     <label className="guest-field">Mobile number <span>{promotions.find(promo=>promo.code===promoCode.trim().toUpperCase())?.once_per_customer?'Required for this one-use promo code':'Optional · Add it to earn reward points'}</span><input type="tel" value={customerPhone} onChange={e=>setCustomerPhone(e.target.value.slice(0,20))} maxLength={20} placeholder="e.g. +91 98765 43210"/></label>
     <label className="guest-field">Special instructions <span>Optional</span><textarea value={notes} onChange={e=>setNotes(e.target.value.slice(0,500))} placeholder="Allergies or preparation preferences?"/></label>
    <label className="guest-field">Six-digit code from café staff<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={sessionPin} onChange={e=>setSessionPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter table code" /></label>
-   <button type="button" className="guest-place-order" onClick={()=>void placeOrder()} disabled={busy||!cartItems.length||!sessionActive||!/^\d{6}$/.test(sessionPin)||!supabase}>{busy?'Sending your order…':'Place order · '+rupees(total)}</button>
+   <button type="button" className="guest-place-order" onClick={()=>void placeOrder()} disabled={busy||!isOnline||!cartItems.length||!sessionActive||!/^\d{6}$/.test(sessionPin)||!supabase}>{busy?'Sending your order…':!isOnline?'Reconnect to place order':'Place order · '+rupees(total)}</button>
    <p className="guest-payment-note">No payment is collected here. Your server will help with payment.</p>
+   <p role="status" className="guest-payment-note">{isOnline?"Your cart draft is saved on this device.":"You are offline. Your cart is saved on this device; reconnect before sending the order."}</p>
   </div>}
   {message&&<p role="status" className="guest-message">{message}</p>}
  </section>
