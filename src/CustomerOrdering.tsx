@@ -16,6 +16,7 @@ export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId
  const [cart,setCart]=useState<Record<string,number>>({}),[notes,setNotes]=useState('')
  const [isOnline,setIsOnline]=useState(()=>typeof navigator==='undefined'?true:navigator.onLine)
  const restoredCartToken=useRef('')
+ const skipCartPersistOnce=useRef(false)
  const [selectedOptionIds,setSelectedOptionIds]=useState<Record<string,string[]>>({})
  const [promotions,setPromotions]=useState<PublicPromo[]>([])
  const [promoCode,setPromoCode]=useState('')
@@ -46,6 +47,8 @@ export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId
  useEffect(()=>{
   if(!token||!items.length||restoredCartToken.current===token)return
   restoredCartToken.current=token
+  skipCartPersistOnce.current=true
+  setCart({});setSelectedOptionIds({});setNotes('');setPromoCode('')
   try{
    const raw=localStorage.getItem('rivantoq-cart-draft:'+token)
    if(!raw)return
@@ -70,6 +73,7 @@ export function CustomerOrdering({token,items,sessionActive,cafeSlug='',branchId
  },[token,items])
  useEffect(()=>{
   if(!token||restoredCartToken.current!==token||orderId)return
+  if(skipCartPersistOnce.current){skipCartPersistOnce.current=false;return}
   try{
    if(!Object.keys(cart).length&&!notes&&!Object.keys(selectedOptionIds).length&&!promoCode){
     localStorage.removeItem('rivantoq-cart-draft:'+token);return
