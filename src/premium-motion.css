@@ -8,8 +8,6 @@
   --rq-motion-depth:0 30px 70px rgba(7,55,36,.16),0 8px 20px rgba(7,55,36,.07);
 }
 html{scroll-padding-top:30px}
-body{transform-style:preserve-3d}
-.app-shell,.guest-page-shell,.public-cafe-3d{position:relative;z-index:1}
 .app-shell main{position:relative;isolation:isolate;perspective:1600px;transform-style:preserve-3d}
 .app-shell main:before,.app-shell main:after{
   content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;
@@ -229,4 +227,24 @@ html.rq-reveal-ready .guest-dish-card:nth-child(3n){transition-delay:.13s}
   .rq-tilt-surface,.rq-tilt-surface.rq-tilting{transform:none!important}
   .app-shell main:before,.app-shell main:after,.public-cafe-3d:before,.public-cafe-3d:after{animation:none!important}
   .dashboard-card,.dash-stats>div,.bars i,.experience-stamp{animation:none!important}
+}
+
+/* Keep fixed owner and authentication dialogs above the 3D scene. */
+.owner-dashboard-backdrop{
+  position:fixed!important;inset:0!important;z-index:20000!important;
+  display:grid!important;visibility:visible!important;opacity:1!important;
+  transform:none!important;isolation:isolate;
+}
+.owner-dashboard-backdrop>.owner-workspace-modal{
+  position:relative!important;z-index:1!important;
+  max-height:min(94dvh,1000px)!important;
+  overflow-y:auto!important;overscroll-behavior:contain;
+  transform:none!important;
+}
+@media(max-width:650px){
+  .owner-dashboard-backdrop{padding:0!important;place-items:stretch!important}
+  .owner-dashboard-backdrop>.owner-workspace-modal{
+    width:100%!important;max-height:100dvh!important;height:100dvh!important;
+    border-radius:0!important;
+  }
 }
