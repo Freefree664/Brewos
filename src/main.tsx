@@ -6,6 +6,8 @@ import './styles.css'
 import './immersive.css'
 import './visual-atmosphere.css'
 import './three-dimensional.css'
+import './premium-motion.css'
+import { installRivantoqMotion } from './motion-director'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -20,3 +22,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode><DashboardSectionBoundary title="Rivantoq application"><App /></DashboardSectionBoundary></React.StrictMode>,
 )
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('load', () => installRivantoqMotion(), { once: true })
+}
