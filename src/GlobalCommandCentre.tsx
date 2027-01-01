@@ -40,7 +40,8 @@ export default function GlobalCommandCentre({ cafeId }: { cafeId: string }) {
   }, [])
 
   useEffect(() => {
-    if (!supabase || !cafeId) {
+    const client = supabase
+    if (!client || !cafeId) {
       setBranches([])
       setOrders([])
       setLoading(false)
@@ -53,8 +54,8 @@ export default function GlobalCommandCentre({ cafeId }: { cafeId: string }) {
       setError('')
       const since = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString()
       const [branchResult, orderResult] = await Promise.all([
-        supabase.from('branches').select('id,name').eq('cafe_id', cafeId).eq('active', true).order('name'),
-        supabase.from('orders')
+        client.from('branches').select('id,name').eq('cafe_id', cafeId).eq('active', true).order('name'),
+        client.from('orders')
           .select('id,branch_id,order_number,status,total_paise,created_at,order_items(item_name_snapshot,quantity)')
           .eq('cafe_id', cafeId)
           .gte('created_at', since)
@@ -73,7 +74,7 @@ export default function GlobalCommandCentre({ cafeId }: { cafeId: string }) {
     }
 
     void load()
-    const channel = supabase.channel('Rivantoq-command-centre-' + cafeId)
+    const channel = client.channel('Rivantoq-command-centre-' + cafeId)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders', filter: 'cafe_id=eq.' + cafeId }, payload => {
         const order = payload.new as Partial<CommandOrder>
         if (!order.id || !order.branch_id) return
@@ -96,7 +97,7 @@ export default function GlobalCommandCentre({ cafeId }: { cafeId: string }) {
     return () => {
       active = false
       window.clearInterval(interval)
-      void supabase.removeChannel(channel)
+      void client.removeChannel(channel)
     }
   }, [cafeId])
 
