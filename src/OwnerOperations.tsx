@@ -7,6 +7,7 @@ import MarketingOffers from './MarketingOffers'
 import CreativeStudio from './CreativeStudio'
 import WebsiteSettingsEditor from './WebsiteSettingsEditor'
 import GlobalCommandCentre from './GlobalCommandCentre'
+import AICopilot from './AICopilot'
 
 type Cafe = { id:string; name:string; slug?:string }
 type Branch = { id:string; name:string }
@@ -23,7 +24,7 @@ type ActivityEvent = { id:string; entity_type:string; entity_id:string; action:s
 
 const money=(paise:number)=>'₹'+(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const roleNames=['waiter','kitchen','manager','cashier']
-const tabs=[['command','Global command centre',Globe2],['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles],['reservations','Reservations & waitlist',CalendarDays],['feedback','Guest feedback',MessageSquare],['marketing','Offers & promo codes',Tag],['creative','Creative Studio',Palette],['website','Website settings',Globe2],['activity','Activity log',History]] as const
+const tabs=[['command','Global command centre',Globe2],['ai','AI business copilot',Sparkles],['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles],['reservations','Reservations & waitlist',CalendarDays],['feedback','Guest feedback',MessageSquare],['marketing','Offers & promo codes',Tag],['creative','Creative Studio',Palette],['website','Website settings',Globe2],['activity','Activity log',History]] as const
 
 export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
  const [tab,setTab]=useState<(typeof tabs)[number][0]>('kitchen')
@@ -319,6 +320,7 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
    </div>
   </div>}
   {tab==='command'&&<GlobalCommandCentre cafeId={cafeId}/>}
+  {tab==='ai'&&<AICopilot cafeId={cafeId} cafeName={cafes.find(cafe=>cafe.id===cafeId)?.name||'your café'} branchId={branchId}/>}
   {tab==='insights'&&<BusinessInsights orders={orders} loyaltyCount={loyalty.length} staffCount={staff.length} branchName={branches.find(branch=>branch.id===branchId)?.name||'Selected branch'} />}
   {tab==='feedback'&&<div style={{marginTop:18}}>
    <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',flexWrap:'wrap'}}><div><h3 style={{margin:'0 0 5px',fontSize:17}}>Guest feedback</h3><p style={{fontSize:11,color:'#78716c',margin:0}}>Ratings submitted by guests after completed QR orders at this branch.</p></div><span style={{padding:'7px 10px',borderRadius:20,background:'#ecfdf5',color:'#047857',fontSize:11,fontWeight:800}}>{feedbackRows.length} reviews · {feedbackRows.length?(feedbackRows.reduce((sum,row)=>sum+row.rating,0)/feedbackRows.length).toFixed(1):'—'} / 5</span></div>
