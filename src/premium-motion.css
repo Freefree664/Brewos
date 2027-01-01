@@ -9,6 +9,7 @@
 }
 html{scroll-padding-top:30px}
 body{transform-style:preserve-3d}
+.app-shell,.guest-page-shell,.public-cafe-3d{position:relative;z-index:1}
 .app-shell main{position:relative;isolation:isolate;perspective:1600px;transform-style:preserve-3d}
 .app-shell main:before,.app-shell main:after{
   content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;
