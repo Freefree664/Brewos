@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'rivantoq-shell-'
-const CACHE_NAME = CACHE_PREFIX + 'v2'
+const CACHE_NAME = CACHE_PREFIX + 'v3'
 const APP_SHELL = [
   new URL('./', self.location.href).toString(),
   new URL('./index.html', self.location.href).toString(),
