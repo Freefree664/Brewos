@@ -6,6 +6,7 @@ import ReservationsDashboard from './Reservations'
 import MarketingOffers from './MarketingOffers'
 import CreativeStudio from './CreativeStudio'
 import WebsiteSettingsEditor from './WebsiteSettingsEditor'
+import GlobalCommandCentre from './GlobalCommandCentre'
 
 type Cafe = { id:string; name:string; slug?:string }
 type Branch = { id:string; name:string }
@@ -22,7 +23,7 @@ type ActivityEvent = { id:string; entity_type:string; entity_id:string; action:s
 
 const money=(paise:number)=>'₹'+(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const roleNames=['waiter','kitchen','manager','cashier']
-const tabs=[['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles],['reservations','Reservations & waitlist',CalendarDays],['feedback','Guest feedback',MessageSquare],['marketing','Offers & promo codes',Tag],['creative','Creative Studio',Palette],['website','Website settings',Globe2],['activity','Activity log',History]] as const
+const tabs=[['command','Global command centre',Globe2],['kitchen','Kitchen display',ChefHat],['waiter','Waiter floor',ClipboardList],['staff','Staff & shifts',Users],['analytics','Analytics',BarChart3],['loyalty','Customer loyalty',Gift],['insights','Business insights',Sparkles],['reservations','Reservations & waitlist',CalendarDays],['feedback','Guest feedback',MessageSquare],['marketing','Offers & promo codes',Tag],['creative','Creative Studio',Palette],['website','Website settings',Globe2],['activity','Activity log',History]] as const
 
 export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
  const [tab,setTab]=useState<(typeof tabs)[number][0]>('kitchen')
@@ -317,6 +318,7 @@ export default function OwnerOperations({cafes}:{cafes:Cafe[]}) {
     <div style={{padding:14,border:'1px solid #e7e5e4',borderRadius:12}}><b style={{fontSize:13}}>Orders by hour</b><div style={{display:'flex',alignItems:'end',gap:3,height:120,marginTop:15}}>{hourCounts.map((n,h)=><div key={h} title={h+':00 · '+n+' orders'} style={{flex:1,minWidth:3,height:(n/maxHour*100)+'%',background:'#059669',borderRadius:'3px 3px 0 0',opacity:n?1:.16}}/>)}</div><div style={{display:'flex',justifyContent:'space-between',fontSize:9,color:'#78716c',marginTop:6}}><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div></div>
    </div>
   </div>}
+  {tab==='command'&&<GlobalCommandCentre cafeId={cafeId}/>}
   {tab==='insights'&&<BusinessInsights orders={orders} loyaltyCount={loyalty.length} staffCount={staff.length} branchName={branches.find(branch=>branch.id===branchId)?.name||'Selected branch'} />}
   {tab==='feedback'&&<div style={{marginTop:18}}>
    <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',flexWrap:'wrap'}}><div><h3 style={{margin:'0 0 5px',fontSize:17}}>Guest feedback</h3><p style={{fontSize:11,color:'#78716c',margin:0}}>Ratings submitted by guests after completed QR orders at this branch.</p></div><span style={{padding:'7px 10px',borderRadius:20,background:'#ecfdf5',color:'#047857',fontSize:11,fontWeight:800}}>{feedbackRows.length} reviews · {feedbackRows.length?(feedbackRows.reduce((sum,row)=>sum+row.rating,0)/feedbackRows.length).toFixed(1):'—'} / 5</span></div>
